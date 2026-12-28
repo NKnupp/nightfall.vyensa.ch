@@ -1,14 +1,6 @@
 # Nightfall 3.0 — The Release
 Inoffizieller, nicht-kommerzieller Anime-Manager **for AniList**. Statische Web-App ohne Backend. Keine vorinstallierte persönliche Liste, keine echten Zugangstokens, keine Client Secrets.
 
-## GitHub Pages einrichten
-1. Diese ZIP-Datei entpacken. **Die Dateien direkt** in die Wurzel eines neuen öffentlichen Repositorys hochladen (nicht die ZIP selbst und nicht die alte Nightfall-HTML-Datei). `index.html` muss direkt im Publishing-Verzeichnis liegen.
-2. Repository > Settings > Pages > Build and deployment > Deploy from a branch > `main` > `/(root)` > Save. Die angezeigte HTTPS-Adresse öffnen.
-3. Bei eigener Domain: In Pages die Domain eintragen, die DNS-Einträge gemäss GitHub-Anleitung setzen, Domain verifizieren und Enforce HTTPS aktivieren (DNS/SSL-Bereitstellung kann dauern). Die endgültige Domain zuerst konfigurieren.
-4. In AniList > Settings > Developer die bestehende Nightfall-App (Client-ID 61951) öffnen. Als **Redirect URL** exakt die endgültige HTTPS-Startadresse mit abschliessendem Slash eingeben, z.B. `https://DEIN-NAME.github.io/nightfall/` oder `https://DEINE-DOMAIN/`. Nur die wirklich verwendete Adresse eintragen. Ohne `index.html`, ohne Query, ohne Fragment. Keine Redirect-URL für die alte PIN-Anmeldung beibehalten, falls diese Client-ID für die neue Web-App verwendet wird. Die alte lokale Anmeldung benötigt gegebenenfalls eine separate Client-ID.
-5. Nightfall über genau diese HTTPS-Adresse öffnen und auf Mit AniList anmelden klicken. Die Authorisierung findet ausschliesslich auf anilist.co statt. Wenn die Rückmeldung keinen korrekten OAuth-State enthält, wird sie absichtlich abgewiesen. Bitte dann keinen Sicherheitscheck deaktivieren.
-6. In Settings > Verbindung & Daten > Nightfall-Einstellungen / Sicherung importieren kannst du die **lokal** exportierten Einstellungen der alten App importieren (das korrekte Konto muss vorher verbunden sein). Persönliche JSON-Dateien und alte Nightfall-Dateien niemals ins öffentliche GitHub-Repository hochladen.
-
 ## Anmeldung / Sicherheit
 - Die Client-ID identifiziert die OAuth-Anwendung, ist öffentlich und kein Secret.
 - Zugriffstoken nur im Arbeitsspeicher; keine Tokens in localStorage, sessionStorage, Service-Worker-Cache oder Exporten. Ein zufälliger kurzlebiger OAuth-State wird im sessionStorage verwahrt, nach der Rückmeldung gelöscht und geprüft; die Rückmeldung wird aus der URL entfernt. Die tatsächliche Konto-ID wird via AniList Viewer geprüft.
@@ -24,13 +16,6 @@ Inoffizieller, nicht-kommerzieller Anime-Manager **for AniList**. Statische Web-
 - Chrome/Edge: Browser-Menü > App installieren. iOS/Safari: Teilen > Zum Home-Bildschirm (sofern unterstützt).
 - Updates: Die neuen statischen Release-Dateien auf denselben Branch laden. Der Service Worker verwendet versionierte App-Shell-Caches; nach dem Update die Website neu laden. Dabei ist eine erneute AniList-Autorisierung erforderlich.
 - Die eigene Listenreihenfolge gilt lokal in Nightfall, nicht für die AniList-Anzeige. Custom Lists erstellen, leere löschen und Mitglieder verschieben bleiben möglich. Umbenennen bestehender Listen bitte in AniList selbst vornehmen, damit keine Mitgliedschaften durch eine fehlerhafte Migration verlorengehen.
-
-## Vor dem echten Release prüfen
-- Erst mit dem eigenen Konto einloggen und Konto-Namen prüfen; keine Änderung an AniList bis zum bestätigten Schreibvorgang.
-- Testweise eine bewusst ausgewählte Bewertung ändern und zurücksetzen.
-- Offline-Cache, erneutes Öffnen, Logout und App-Installation im eigenen Browser prüfen.
-- DevTools: keine Tokens im Local Storage, Session Storage (nur OAuth-State während des Login-Vorgangs), Cache Storage oder URL nach dem Login.
-- Status: Automatisierte Regressions- und simulierte OAuth-Sicherheitstests bestanden. Echter AniList-Login, GitHub-Domain, PWA-Installation und visuelle Prüfung noch nicht live verifiziert.
 
 ## Dokumentation
 - https://docs.anilist.co/guide/auth/implicit

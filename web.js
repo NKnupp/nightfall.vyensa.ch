@@ -11,7 +11,9 @@ function startOAuth(){
   const redirect=oauthReturn();
   sessionStorage.setItem(OAUTH_KEY,JSON.stringify({state,redirect,at:Date.now()}));
   const url=new URL('https://anilist.co/api/v2/oauth/authorize');
-  url.search=new URLSearchParams({client_id:CLIENT_ID,response_type:'token',redirect_uri:redirect,state}).toString();
+  // AniList's documented implicit flow uses the Redirect URL registered on the application.
+  // Do not send a second redirect_uri parameter; still bind the response to this origin and nonce.
+  url.search=new URLSearchParams({client_id:CLIENT_ID,response_type:'token',state}).toString();
   window.location.assign(url.href);
  }catch{toast('Login konnte nicht vorbereitet werden. Bitte Browser-Sitzungsspeicher zulassen.',true)}
 }

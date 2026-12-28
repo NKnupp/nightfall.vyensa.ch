@@ -3,19 +3,19 @@ const LOGO="logo.png";
 const OAUTH_KEY='nightfall-web-v3:oauth-pending';
 function appRoot(){return new URL('./',window.location.href)}
 function oauthReturn(){return appRoot().href}
-function startOAuth(){
+function startOAuth(automatic=false){
  if(window.location.protocol!=='https:'||!window.crypto?.getRandomValues){toast('AniList-Anmeldung benötigt eine HTTPS-Adresse.',true);return}
  try{
-  const bytes=crypto.getRandomValues(new Uint8Array(32));
+  S.oauthNavigating=true;const bytes=crypto.getRandomValues(new Uint8Array(32));
   const state=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
   const redirect=oauthReturn();
-  sessionStorage.setItem(OAUTH_KEY,JSON.stringify({state,redirect,at:Date.now()}));
+  sessionStorage.setItem(OAUTH_KEY,JSON.stringify({state,redirect,at:Date.now(),automatic}));
   const url=new URL('https://anilist.co/api/v2/oauth/authorize');
   // AniList's documented implicit flow uses the Redirect URL registered on the application.
   // Do not send a second redirect_uri parameter; still bind the response to this origin and nonce.
   url.search=new URLSearchParams({client_id:CLIENT_ID,response_type:'token',state}).toString();
   window.location.assign(url.href);
- }catch{toast('Login konnte nicht vorbereitet werden. Bitte Browser-Sitzungsspeicher zulassen.',true)}
+ }catch{S.oauthNavigating=false;toast('Login konnte nicht vorbereitet werden. Bitte Browser-Sitzungsspeicher zulassen.',true)}
 }
 function readOAuthCallback(){
  const u=new URL(window.location.href),hash=new URLSearchParams(u.hash.slice(1));
@@ -31,10 +31,26 @@ function readOAuthCallback(){
 }
 let installPrompt=null;
 function installApp(){if(installPrompt){const p=installPrompt;installPrompt=null;p.prompt().catch(()=>toast('Installation konnte nicht gestartet werden.',true));return}openModal('Nightfall installieren','<p>Öffne im Browser das Menü und wähle „App installieren“ bzw. „Zum Startbildschirm hinzufügen“, sofern angeboten.</p><p>Die installierte App nutzt dieselbe sichere AniList-Anmeldung. Beim Neuladen kann eine neue Autorisierung erforderlich sein.</p>',b('Schliessen','closeModal'))}
+// Re-authorize without retaining a bearer token. A previous navigation without a
+// callback (back, cancelled, failed) suppresses this load instead of looping.
+async function autoOAuth(){
+ if(!accountId||!prefs.autoLogin||prefs.autoLoginPaused||navigator.onLine!==true||S.token||S.oauthNavigating||S.busy)return;
+ try{
+  if(sessionStorage.getItem(OAUTH_KEY)){sessionStorage.removeItem(OAUTH_KEY);return}
+  const epoch=sessionEpoch;
+  // A quick anonymous connectivity probe avoids navigating away from the
+  // cached library when AniList's API is unavailable despite navigator.onLine.
+  const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:'query{__typename}'}),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(3500):undefined});
+  if(!res.ok)return;
+  const data=await res.json();if(!data.data?.__typename||data.errors?.length)return;
+  if(epoch===sessionEpoch&&accountId&&prefs.autoLogin&&!prefs.autoLoginPaused&&!S.token&&!S.oauthNavigating&&!S.busy&&navigator.onLine===true)startOAuth(true);
+ }catch{ /* Stay on the already-rendered offline list. */ }
+}
 function bootWeb(){
  let callback=null;try{callback=readOAuthCallback()}catch{callback={error:'Login-Rückmeldung konnte nicht gelesen werden.'}}
  if(callback?.error)toast(callback.error,true);
- if(callback?.token){const token=callback.token;callback.token=null;connect(token)}else if(!callback&&accountId&&prefs.autoLogin&&navigator.onLine===true){startOAuth()}
+ if(callback?.token){const token=callback.token;callback.token=null;connect(token)}else if(!callback){autoOAuth()}
+ window.addEventListener('pageshow',e=>{if(e.persisted){S.oauthNavigating=false;try{sessionStorage.removeItem(OAUTH_KEY)}catch{}}});
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
  window.addEventListener('appinstalled',()=>{installPrompt=null;toast('Nightfall installiert.')});
  if('serviceWorker' in navigator&&window.location.protocol==='https:'){

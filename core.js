@@ -65,8 +65,29 @@ const NF=(()=>{
     const result=[];for(const all of groups.values()){const main=all.filter(m=>!side.has(m.id)),base=main.length?main:all,seriesOnly=base.filter(m=>series.has(m.format));const first=(seriesOnly.length?seriesOnly:base).slice().sort((a,b)=>released(a)-released(b)||a.id-b.id)[0],r=own.get(first?.id);if(r&&r.score>0&&['COMPLETED','REPEATING'].includes(r.status))result.push(r)}
     return result.sort((a,b)=>b.score-a.score||title(a.media).localeCompare(title(b.media)));
   }
+  // Follow only sequel/prequel links, never spin-offs, adaptations or summaries.
+  function unwatchedSequels(rows,extra=[]){
+    const own=new Map(rows.map(r=>[r.mediaId,r])),details=new Map(),next=new Map(),prior=new Map(),full=new Set();
+    const add=(id,m)=>{if(!Number.isSafeInteger(id)||id<=0)return;details.set(id,{...details.get(id),...m,id});if(Array.isArray(m?.relations?.edges))full.add(id)};
+    for(const r of rows)add(r.mediaId,r.media);
+    for(const m of extra)if(m?.id)add(m.id,m);
+    function connect(a,b){if(a===b)return;if(!next.has(a))next.set(a,new Set());if(!prior.has(b))prior.set(b,new Set());next.get(a).add(b);prior.get(b).add(a)}
+    for(const [id,m] of [...details])for(const e of m.relations?.edges||[]){
+      const n=e.node;if(n?.type!=='ANIME'||!Number.isSafeInteger(n.id)||n.id<=0||!['PREQUEL','SEQUEL'].includes(e.relationType))continue;
+      if(!details.has(n.id))add(n.id,n);
+      if(e.relationType==='SEQUEL')connect(id,n.id);else connect(n.id,id);
+    }
+    const watched=r=>!!r&&(['COMPLETED','REPEATING'].includes(r.status)||(r.media?.episodes>0&&r.progress>=r.media.episodes&&r.media.status==='FINISHED'));
+    const roots=rows.filter(watched).map(r=>r.mediaId),seen=new Set(roots),todo=[...roots];
+    for(let i=0;i<todo.length;i++)for(const n of next.get(todo[i])||[])if(!seen.has(n)){seen.add(n);todo.push(n)}
+    const candidates=todo.filter(id=>!watched(own.get(id))&&details.get(id)?.status!=='CANCELLED').map(id=>{
+      const predecessors=[...(prior.get(id)||[])],open=predecessors.filter(p=>!watched(own.get(p)));
+      return {id,media:details.get(id),own:own.get(id)||null,prior:predecessors.map(p=>details.get(p)),blocked:open.map(p=>details.get(p)),ready:predecessors.length>0&&!open.length};
+    });
+    return {candidates,missing:todo.filter(id=>!full.has(id))};
+  }
   function compat(a,b){let bm=new Map(b.filter(x=>x.score>0).map(x=>[x.mediaId,x]));let common=a.filter(x=>x.score>0&&bm.has(x.mediaId)).map(x=>({a:x,b:bm.get(x.mediaId),d:Math.abs(x.score-bm.get(x.mediaId).score)}));let avg=common.length?common.reduce((s,x)=>s+x.d,0)/common.length:null;return {common,avg,pct:avg===null?null:Math.max(0,Math.round(100-avg))}}
   function safeUrl(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}}
-  return {status,title,fmt,score,curve,date,iso,listsFrom,mergeLists,normalize,same,editable,diff,mutation,MEDIA,ENTRY,ENTRY_FIELDS,FRANCHISE_MEDIA,remaining,minutes,clock,days,genreProfile,predicted,predictionDetails,byId,edges,conflicts,franchise,hallOfFameRows,compat,safeUrl};
+  return {status,title,fmt,score,curve,date,iso,listsFrom,mergeLists,normalize,same,editable,diff,mutation,MEDIA,ENTRY,ENTRY_FIELDS,FRANCHISE_MEDIA,remaining,minutes,clock,days,genreProfile,predicted,predictionDetails,byId,edges,conflicts,franchise,hallOfFameRows,unwatchedSequels,compat,safeUrl};
 })();
 if(typeof module!=='undefined')module.exports=NF;

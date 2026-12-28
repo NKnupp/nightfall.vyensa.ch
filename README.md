@@ -1,4 +1,4 @@
-# Nightfall 3.0 — The Release · Offene Sequels & Auto-Login
+# Nightfall 3.0 — Interface & Mobile Update
 Inoffizieller, nicht-kommerzieller Anime-Manager **for AniList**. Statische Web-App ohne Backend. Keine vorinstallierte persönliche Liste, keine echten Zugangstokens, keine Client Secrets.
 
 ## GitHub Pages einrichten
@@ -22,6 +22,12 @@ Inoffizieller, nicht-kommerzieller Anime-Manager **for AniList**. Statische Web-
 
 ## Offene Sequels
 Unter Entdecken > Offene Sequels erscheinen nicht abgeschlossene Fortsetzungen bereits gesehener Anime (auch später in der Kette und ausserhalb der eigenen Liste). Nur AniList-Prequel-/Sequel-Beziehungen, keine vermuteten Titelzuordnungen. Filter für direkte Staffel, Veröffentlichung und Listenstatus; weitere Ketten werden in begrenzten Batches geladen. Offline sind die aus der zuletzt synchronisierten Liste bekannten Beziehungen verfügbar. Keine automatischen Listenänderungen.
+
+## Bedienung & Sprache
+- Deutsch/Englisch in der oberen Leiste oder unter Einstellungen > Darstellung; die Sprache wird lokal pro Browser gespeichert. Anime-Namen, Custom Lists, Notizen und von AniList gelieferte Beschreibungen werden nicht automatisch übersetzt.
+- Titel und Cover öffnen interne Anime-Details. Der Stift bzw. Bearbeiten öffnet die Bearbeitung. Zusätzliche Veröffentlichungsdaten werden bei Bedarf von AniList geladen und für die Sitzung gecacht; offline sind bekannte Daten verfügbar. Keine externen Anime-/Profil-Links in den Ansichten.
+- Dialoge schliessen durch einen Klick auf den Hintergrund, ausser beim Speichern. Bei ungespeicherten Anime-Formularänderungen wird nachgefragt. Das Hover-Infofenster ist entfernt.
+- Mobil: untere Navigation, Cover-Ansicht als Standard, angepasste Filter, Dialoge und Touch-Flächen.
 
 ## Installation und Updates
 - Chrome/Edge: Browser-Menü > App installieren. iOS/Safari: Teilen > Zum Home-Bildschirm (sofern unterstützt).

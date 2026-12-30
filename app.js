@@ -88,7 +88,7 @@ async function task(fn,{write=false,rerender=true}={}){if(S.busy){toast('Eine An
 const userQuery='query{Viewer{id name avatar{medium} mediaListOptions{scoreFormat animeList{customLists sectionOrder}}}}';
 async function getRows(userId,auth=true,lean=false){let map=new Map(),groupLists=new Map(),more=true,chunk=1;while(more){if(chunk>20)throw Error('Liste zu gross.');const d=await gql('query($id:Int!,$n:Int!){MediaListCollection(userId:$id,type:ANIME,chunk:$n,perChunk:500){hasNextChunk lists{name isCustomList entries{'+(lean?NF.ENTRY_FIELDS:NF.ENTRY)+'}}}}',{id:userId,n:chunk++},auth);if(!d.MediaListCollection)throw Error('Liste nicht zugänglich.');for(const l of d.MediaListCollection.lists||[])for(const e of l.entries||[]){const r=NF.normalize(e),old=map.get(r.mediaId);if(old)r.lists=[...new Set([...old.lists,...r.lists])];map.set(r.mediaId,r);if(l.isCustomList&&l.name){if(!groupLists.has(r.mediaId))groupLists.set(r.mediaId,new Set());groupLists.get(r.mediaId).add(l.name)}}more=d.MediaListCollection.hasNextChunk}for(const [id,names] of groupLists){const r=map.get(id);r.lists=[...new Set([...r.lists,...names])]}return [...map.values()]}
 async function sync(silent=false,knownViewer=null){if(!S.viewer)throw Error('Nicht verbunden.');const data=await getRows(S.viewer.id,true);const v=knownViewer?{Viewer:knownViewer}:await gql(userQuery);if(v.Viewer.id!==accountId){S.viewer=null;S.token=null;sessionEpoch++;throw Error('Account hat sich geändert. Bitte erneut anmelden.');}S.viewer=v.Viewer;S.names=v.Viewer.mediaListOptions.animeList.customLists||[];const before=new Set(S.rows.map(r=>r.mediaId));S.rows=data;S.lastSync=Date.now();S.stale=false;S.selected.clear();S.drafts.clear();cacheCurrent();if(!silent)toast(data.length+' Anime aktualisiert.');}
-function resetAccountState(id,name,rows,names,viewer,token){hideHover();closeModal();$('context').classList.add('hidden');clearAmbientPending();ambientState.active?.remove();ambientState.previous?.remove();ambientState.active=ambientState.previous=null;ambientState.key='';ambientState.serial++;ambientArtCache.clear();franchiseCache.clear();detailCache.clear();detailLoads.clear();accountId=id;accountName=name; prefs=loadLocal();initialCache=readCache();const next=makeState(initialCache);for(const k of Object.keys(S))delete S[k];Object.assign(S,next,{rows,names,viewer,token,busy:true,lastSync:Date.now(),page:'dashboard'});sidebarRenderKey=null;migrateRatingHistory()}
+function resetAccountState(id,name,rows,names,viewer,token){hideHover();closeModal();$('context').classList.add('hidden');clearAmbientPending();ambientState.active?.remove();ambientState.previous?.remove();ambientState.active=ambientState.previous=null;ambientState.key='';ambientState.serial++;ambientArtCache.clear();franchiseCache.clear();detailCache.clear();detailLoads.clear();detailSectionCache.clear();detailSectionLoads.clear();detailRelatedCache.clear();accountId=id;accountName=name; prefs=loadLocal();initialCache=readCache();const next=makeState(initialCache);for(const k of Object.keys(S))delete S[k];Object.assign(S,next,{rows,names,viewer,token,busy:true,lastSync:Date.now(),page:'dashboard'});sidebarRenderKey=null;migrateRatingHistory()}
 async function connect(t){if(S.busy||typeof t!=='string'||!t||t.length>16000)return;sessionEpoch++;await task(async()=>{S.token=t;S.viewer=null;S.authPending=true;draw();try{const d=await gql(userQuery),v=d.Viewer;if(!Number.isSafeInteger(v?.id)||v.id<=0)throw Error('AniList-Konto konnte nicht bestätigt werden.');if(!['POINT_100','POINT_10_DECIMAL'].includes(v.mediaListOptions?.scoreFormat))throw Error('Bitte in AniList 10,0- oder 100-Punkte-Format einstellen.');const data=await getRows(v.id,true);const changed=accountId!==v.id;if(changed)resetAccountState(v.id,v.name,data,v.mediaListOptions.animeList.customLists||[],v,t);else{S.viewer=v;S.rows=data;S.names=v.mediaListOptions.animeList.customLists||[];S.lastSync=Date.now();S.stale=false;S.selected.clear();S.drafts.clear()}accountName=v.name;prefs.autoLoginPaused=false;persist();try{localStorage.setItem(ACTIVE,JSON.stringify({id:v.id,name:v.name}))}catch{}cacheCurrent();closeModal();toast('Verbunden mit '+v.name+' · '+S.rows.length+' Anime geladen.')}catch(e){S.token=null;S.viewer=null;throw e}finally{S.authPending=false}})}
 function disconnect(){if(S.busy)return;prefs.autoLoginPaused=true;persist();sessionEpoch++;S.token=null;S.viewer=null;const c=readCache();S.rows=(c?.rows||[]).map(r=>({...r}));S.names=[...(c?.names||[])];S.lastSync=c?.at||null;S.stale=false;S.selected.clear();S.drafts.clear();S.friend=null;S.friendRows=[];S.friendFeed=[];S.friends=[];S.ownFeed=[];S.searchResults=[];S.discovery=[];S.editRow=null;closeModal();draw();toast('Getrennt. Token gelöscht · lokale Vorschau.') }
 function forgetAccount(){if(S.busy)return;try{sessionStorage.removeItem(OAUTH_KEY)}catch{}sessionEpoch++;const id=accountId;try{for(const kind of ['prefs','current','art','franchise'])localStorage.removeItem(accountKey(kind,id));localStorage.removeItem(ACTIVE)}catch{}resetAccountState(null,'',[],[],null,null);S.busy=false;S.lastSync=null;draw();toast('Lokale Kontodaten gelöscht. AniList bleibt unverändert.')}
@@ -128,8 +128,7 @@ function download(name,data,type='application/json'){const url=URL.createObjectU
 function localExport(){if(!accountId){toast('Zuerst anmelden.');return}download('Nightfall-Einstellungen.json',JSON.stringify({schema:'nightfall-settings-v1',userId:accountId,prefs},null,2))}
 function csvEscape(v){return '"'+String(v??'').replace(/"/g,'""').replace(/^[\s]*[=+@-]/,"'$&")+'"'}
 function exportCSV(rs=S.rows){download('Nightfall-Anime.csv','\ufeff'+['Titel;AniList-ID;Status;Bewertung;Fortschritt;Folgen;Custom Lists;Hide',...rs.map(r=>[title(r),r.mediaId,status(r),r.score?score(r.score):'',r.progress,r.media.episodes??'',r.lists.join(' | '),r.hidden].map(csvEscape).join(';'))].join('\r\n'),'text/csv;charset=utf-8')}
-// Backdrop dismiss requires a deliberate press and release on the overlay,
-// not a drag from the dialog, a scroll gesture or the first click outside a dropdown.
+// A direct background click closes the current dialog. Drag gestures do not.
 let backdropPress=null,modalEditSnapshot=null;
 function editFormSnapshot(){
  const form=$('modal').querySelector('#editForm');if(!form)return null;
@@ -137,24 +136,20 @@ function editFormSnapshot(){
 }
 function backdropDown(e){
  backdropPress=null;
- if(!S.modal||S.busy||activeSelect||e.target!==$('modal')||e.button!==0||e.isPrimary===false)return;
- backdropPress={nonce:modalNonce,id:e.pointerId,x:e.clientX,y:e.clientY,ready:false};
+ if(!S.modal||e.button!==0||e.isPrimary===false)return;
+ backdropPress={nonce:modalNonce,id:e.pointerId,x:e.clientX,y:e.clientY,valid:e.target===$('modal')};
 }
 function backdropUp(e){
- const p=backdropPress;
- if(!p||p.id!==e.pointerId||p.nonce!==modalNonce||e.target!==$('modal')||Math.hypot(e.clientX-p.x,e.clientY-p.y)>12){backdropPress=null;return}
- p.ready=true;
+ const p=backdropPress;if(!p)return;
+ if(p.id!==e.pointerId||p.nonce!==modalNonce||e.target!==$('modal')||Math.hypot(e.clientX-p.x,e.clientY-p.y)>12)p.valid=false;
 }
 function backdropClick(e){
  const p=backdropPress;backdropPress=null;
  if(e.target!==$('modal'))return false;
- // Always consume backdrop clicks; never let them activate underlying UI.
  e.preventDefault();e.stopPropagation();
- if(!S.modal||S.busy||!p?.ready||p.nonce!==modalNonce)return true;
- if(modalEditSnapshot!==null&&modalEditSnapshot!==editFormSnapshot()){
-  if(!window.confirm(uiText('Ungespeicherte Änderungen verwerfen?')))return true;
- }
- closeModal();return true;
+ if(!S.modal||S.busy||(p&&(!p.valid||p.nonce!==modalNonce)))return true;
+ const changed=modalEditSnapshot!==null&&modalEditSnapshot!==editFormSnapshot();
+ closeModal();if(changed)toast(dl('Ungespeicherte Änderungen verworfen.','Unsaved changes discarded.'));return true;
 }
 function openModal(name,body,foot='',wide=false){S.modal=name;modalNonce++;backdropPress=null;$('modal').innerHTML='<div class="dialog '+(wide?'wide':'')+'" role="dialog" aria-modal="true"><div class="modalhead"><h2>'+h(uiText(name))+'</h2>'+b('×','closeModal','','ghost iconbtn')+'</div><div class="modalbody">'+body+'</div>'+(foot?'<div class="modalfoot">'+foot+'</div>':'')+'</div>';$('modal').classList.remove('hidden');hideHover();syncHeroPause();localizeUI($('modal'));enhanceSelects($('modal'));modalEditSnapshot=editFormSnapshot();if(!smallScreen()||name==='Suche & Command Palette')setTimeout(()=>$('modal').querySelector('input:not([type=checkbox]),textarea,select')?.focus(),20)}
 function closeModal(){closeSelectMenu();backdropPress=null;modalEditSnapshot=null;S.modal=null;syncHeroPause();S.bulkPlan=null;modalNonce++;$('modal').classList.add('hidden');$('modal').innerHTML=''}
@@ -431,8 +426,17 @@ function action(act,id=''){
  case 'toggleLanguage':setUiLanguage(uiLanguage==='en'?'de':'en');break;
  case 'pin':if(accountId&&r){prefs.pinned=prefs.pinned.includes(r.mediaId)?prefs.pinned.filter(x=>x!==r.mediaId):[r.mediaId,...prefs.pinned].slice(0,12);persist();if(S.modal&&$('modalPinButton'))$('modalPinButton').textContent=prefs.pinned.includes(r.mediaId)?'★ Angepinnt':'☆ Anpinnen';else draw()}break;
  case 'animeDetails':animeDetails(id);break;
- case 'detailRefresh':animeDetails(id,true);break;
- case 'detailReveal':prefs.spoilerOverrides[id]=true;persist();animeDetails(id);break;
+ case 'detailRefresh':animeDetails(id,true,true);break;
+ case 'detailTab':detailSection(id);break;
+ case 'detailPage':detailSection(S.detailTab,Number(id));break;
+ case 'detailTabReload':detailSection(S.detailTab,S.detailPage,true);break;
+ case 'detailNavigate':detailNavigate(id);break;
+ case 'detailBack':detailBack();break;
+ case 'detailReturn':detailReturn();break;
+ case 'detailPerson':{const [kind,n]=String(id).split(':');detailSupplement(kind,n);break}
+ case 'detailReview':detailSupplement('review',id);break;
+ case 'detailManga':detailSupplement('manga',id);break;
+ case 'detailReveal':prefs.spoilerOverrides[id]=true;persist();animeDetails(id,false,true);break;
  case 'detailEdit':{let m=localDetailMedia(Number(id));if(row(id))editModal(id);else if(m&&m.description!==undefined)editModal(id,m);else mediaFetch(Number(id));break}
  case 'universe':universeModal();break;
  case 'universeFilter':goto('library',{genre:id});break;

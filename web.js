@@ -104,42 +104,105 @@ function welcomePage(){return '<div class="nf-welcome nf-welcome-simple"><div cl
 function rememberViewed(id){if(!accountId||!Number.isSafeInteger(Number(id))||!row(id))return;prefs.recentViewed=[Number(id),...prefs.recentViewed.filter(x=>x!==Number(id))].slice(0,20);persist()}
 function orderedListNames(names){const valid=prefs.listOrder.filter(n=>names.includes(n));return [...new Set([...valid,...names])]}
 function localListOrderPanel(){return orderedListNames(S.names).map(n=>'<div class="row between nf-order"><span>'+h(n)+'</span><div class="row">'+b('↑','localListOrder','u:'+n,'small','aria-label="Nach oben"')+b('↓','localListOrder','d:'+n,'small','aria-label="Nach unten"')+'</div></div>').join('')+'<small>Die Reihenfolge gilt nur in Nightfall. Mitgliedschaften und AniList bleiben unverändert.</small>'}
-const detailCache=new Map(),detailLoads=new Map();
+const detailCache=new Map(),detailLoads=new Map(),detailSectionCache=new Map(),detailSectionLoads=new Map(),detailRelatedCache=new Map();
 function localDetailMedia(id){
  id=Number(id);const r=row(id);
- return [detailCache.get(id),r?.media,S.editRow?.mediaId===id?S.editRow.media:null,...S.discovery,...S.searchResults,...S.franchiseResults,S.franchisePreview,S.detailMedia,S.sequel.extra.get(id),franchiseCache.get(id),...S.friendRows.map(x=>x.media)].find(x=>x?.id===id)||(S.page==='sequels'?sequelGraph().candidates.find(x=>x.id===id)?.media:null)||(S.detailMedia?.relations?.edges||[]).map(e=>e.node).find(n=>n?.type==='ANIME'&&n.id===id)||S.rows.flatMap(r=>r.media.relations?.edges||[]).map(e=>e.node).find(n=>n?.type==='ANIME'&&n.id===id)||null;
+ return [detailCache.get(id),r?.media,S.editRow?.mediaId===id?S.editRow.media:null,...S.discovery,...S.searchResults,...S.franchiseResults,S.franchisePreview,S.detailMedia,S.sequel.extra.get(id),franchiseCache.get(id),detailRelatedCache.get(id),...S.friendRows.map(x=>x.media)].find(x=>x?.id===id)||(S.page==='sequels'?sequelGraph().candidates.find(x=>x.id===id)?.media:null)||(S.detailMedia?.relations?.edges||[]).map(e=>e.node).find(n=>n?.type==='ANIME'&&n.id===id)||S.rows.flatMap(r=>r.media.relations?.edges||[]).map(e=>e.node).find(n=>n?.type==='ANIME'&&n.id===id)||null;
 }
 const detailStatus={FINISHED:'Erschienen',RELEASING:'Läuft aktuell',NOT_YET_RELEASED:'Angekündigt',CANCELLED:'Abgebrochen',HIATUS:'Pausiert'};
-const detailRelation={PREQUEL:'Vorgänger',SEQUEL:'Fortsetzung',SIDE_STORY:'Nebengeschichte',PARENT:'Hauptserie',SUMMARY:'Zusammenfassung',ALTERNATIVE:'Alternative',SPIN_OFF:'Spin-off',OTHER:'Weitere Beziehung'};
+const detailRelation={PREQUEL:'Vorgänger',SEQUEL:'Fortsetzung',SIDE_STORY:'Nebengeschichte',PARENT:'Hauptserie',SUMMARY:'Zusammenfassung',ALTERNATIVE:'Alternative',SPIN_OFF:'Spin-off',ADAPTATION:'Adaption',SOURCE:'Vorlage',CHARACTER:'Charakter',OTHER:'Weitere Beziehung'};
 const detailSeason={WINTER:'Winter',SPRING:'Frühling',SUMMER:'Sommer',FALL:'Herbst'};
 const detailSource={ORIGINAL:'Original',MANGA:'Manga',LIGHT_NOVEL:'Light Novel',VISUAL_NOVEL:'Visual Novel',VIDEO_GAME:'Videospiel',NOVEL:'Roman',OTHER:'Andere Vorlage',WEB_MANGA:'Web Manga'};
+const dl=(de,en)=>uiLanguage==='en'?en:de;
+const detailTabs=()=>[['overview',dl('Übersicht','Overview')],['characters',dl('Charaktere','Characters')],['staff',dl('Mitwirkende','Staff')],['relations',dl('Franchise','Franchise')],['recommendations',dl('Empfehlungen','Recommendations')],['statistics',dl('Statistiken','Statistics')],['reviews',dl('Rezensionen','Reviews')],['schedule',dl('Folgentermine','Episode schedule')]];
+const detailMediaFields='id type title{english romaji native} format status seasonYear averageScore coverImage{large color}';
+const detailRelationFields='relations{edges{relationType node{'+detailMediaFields+'}}}';
+const detailOverviewFields=NF.MEDIA+' startDate{year month day} endDate{year month day} source(version:2) meanScore favourites countryOfOrigin hashtag tags{id name category rank isGeneralSpoiler isMediaSpoiler} rankings{rank type format year season allTime context} allStudios:studios{edges{isMain node{id name isAnimationStudio}}} fullRelations:'+detailRelationFields;
+const detailPageInfo='pageInfo{currentPage hasNextPage total}';
+const detailQueries={
+ characters:'characters(page:$page,perPage:12,sort:ROLE){'+detailPageInfo+' edges{role node{id name{full native} image{large medium} favourites} voiceActors{id name{full native} image{large medium} languageV2}}}',
+ staff:'staff(page:$page,perPage:15){'+detailPageInfo+' edges{role node{id name{full native} image{large medium} languageV2}}}',
+ relations:detailRelationFields,
+ recommendations:'recommendations(page:$page,perPage:12,sort:RATING_DESC){'+detailPageInfo+' nodes{id rating mediaRecommendation{'+detailMediaFields+'}}}',
+ statistics:'stats{scoreDistribution{score amount} statusDistribution{status amount}} rankings{rank type format year season allTime context}',
+ reviews:'reviews(page:$page,perPage:8,sort:RATING_DESC){'+detailPageInfo+' nodes{id summary score rating ratingAmount user{name avatar{medium}}}}',
+ schedule:'airingSchedule(page:$page,perPage:25){'+detailPageInfo+' nodes{episode airingAt}}'
+};
 function detailDate(d){if(!d?.year)return '—';if(!d.month)return String(d.year);if(!d.day)return new Date(d.year,d.month-1,1).toLocaleDateString(uiLocale(),{month:'long',year:'numeric'});return new Date(d.year,d.month-1,d.day).toLocaleDateString(uiLocale())}
+function detailText(x){return String(x||'').replace(/<br\s*\/?\s*>/gi,'\n').replace(/<[^>]*>/g,'').trim()}
+function detailVal(label,value){return '<div><small>'+h(uiText(label))+'</small><strong class="nf-media-value" data-no-translate>'+h(value??'—')+'</strong></div>'}
+function detailHead(label){return '<h2>'+h(label)+'</h2>'}
+function detailBlock(label,body){return '<section class="nf-detail-section">'+detailHead(label)+body+'</section>'}
+function detailChips(items){return '<div class="nf-title-list" data-no-translate>'+items.map(t=>'<span>'+h(t)+'</span>').join('')+'</div>'}
+function detailEmpty(){return empty(dl('Keine Daten vorhanden.','No data available.'))}
+function detailCount(n){return n==null?'—':Number(n).toLocaleString(uiLocale())}
+function detailOverview(id,m,owned,loading){
+ const titleList=[...new Set([m.title?.english,m.title?.romaji,m.title?.native,...(m.synonyms||[])].filter(Boolean))],reveal=!prefs.spoilers||!!prefs.spoilerOverrides[id];
+ const studios=m.allStudios?.edges?.map(x=>x.node.name+(x.isMain?' ★':''))||m.studios?.nodes?.map(x=>x.name)||[];
+ const tags=(m.tags||[]).filter(t=>reveal||!(t.isGeneralSpoiler||t.isMediaSpoiler)).sort((a,b)=>(b.rank||0)-(a.rank||0));
+ const v=detailVal;
+ return '<div class="nf-detail-grid">'+v('Deine Bewertung',owned?score(owned.score):'—')+v('Community',score(m.averageScore))+v(dl('Mittelwert','Mean score'),score(m.meanScore))+v('Fortschritt',owned?owned.progress+'/'+(m.episodes??'?'):'—')+v('Folgen',m.episodes)+v('Dauer',m.duration?m.duration+' min':null)+v('Format',m.format)+v('Veröffentlichungsstatus',uiText(detailStatus[m.status]||'Unbekannt'))+v('Saison',[uiText(detailSeason[m.season]||''),m.seasonYear].filter(Boolean).join(' ')||'—')+v('Start',detailDate(m.startDate))+v('Ende',detailDate(m.endDate))+v('Vorlage',uiText(detailSource[m.source]||m.source||'—'))+v(dl('Herkunft','Origin'),m.countryOfOrigin)+v(dl('Beliebtheit','Popularity'),detailCount(m.popularity))+v(dl('Favoriten','Favourites'),detailCount(m.favourites))+v('Nächste Folge',m.nextAiringEpisode?.airingAt?m.nextAiringEpisode.episode+' · '+new Date(m.nextAiringEpisode.airingAt*1000).toLocaleDateString(uiLocale()):'—')+'</div>'+
+ detailBlock(uiText('Beschreibung'),reveal?(detailText(m.description)?'<p class="nf-description" data-no-translate>'+h(detailText(m.description))+'</p><small>'+h(uiText('Beschreibung in der von AniList gelieferten Sprache.'))+'</small>':empty(loading?'Details werden geladen …':'Keine Beschreibung verfügbar.')):'<div class="row between"><span class="sub">'+h(uiText('Beschreibung ist durch Spoiler Shield ausgeblendet.'))+'</span>'+b('Anzeigen','detailReveal',id,'small')+'</div>')+
+ (titleList.length?detailBlock(uiText('Alternative Titel'),detailChips(titleList)):'')+
+ ((m.genres||[]).length?detailBlock(dl('Genres','Genres'),detailChips(m.genres)):'')+
+ (studios.length?detailBlock(dl('Studios & Produktion','Studios & production'),detailChips(studios)):'')+
+ (tags.length?detailBlock('Tags','<div class="nf-detail-tags">'+tags.map(t=>'<span data-no-translate>'+h(t.name)+' <small>'+h(t.rank??'—')+'%</small></span>').join('')+'</div>'):'');
+}
+function detailRemember(m){if(!m?.id)return;detailRelatedCache.set(m.id,m);while(detailRelatedCache.size>180)detailRelatedCache.delete(detailRelatedCache.keys().next().value)}
+function detailMediaCard(m,subtitle=''){
+ if(!m?.id)return '';detailRemember(m);
+ const isAnime=m.type==='ANIME'||!m.type;
+ return '<button class="nf-related-item" data-act="'+(isAnime?'detailNavigate':'detailManga')+'" data-id="'+Number(m.id)+'">'+img(m)+'<span class="grow"><strong data-no-translate>'+h(NF.title(m))+'</strong><small>'+h([subtitle,m.type==='MANGA'?'Manga':m.format,m.seasonYear,m.averageScore?score(m.averageScore):''].filter(Boolean).join(' · '))+'</small></span><span aria-hidden="true">›</span></button>';
+}
+function detailPersonCard(person,type,role){if(!person?.id)return '';return '<button class="nf-person" data-act="detailPerson" data-id="'+type+':'+Number(person.id)+'">'+img({coverImage:{large:person.image?.large||person.image?.medium},title:{romaji:person.name?.full}})+'<span><strong data-no-translate>'+h(person.name?.full||'—')+'</strong><small data-no-translate>'+h(role||'')+'</small></span></button>'}
+function detailDistribution(label,entries,key,format){const max=Math.max(1,...entries.map(x=>Number(x.amount)||0));return detailBlock(label,entries.length?'<div class="nf-detail-bars">'+entries.map(x=>'<div><span>'+h(format(x[key]))+'</span><i style="--bar:'+Math.round(Math.max(0,Math.min(1,(Number(x.amount)||0)/max))*100)+'%"></i><strong>'+h(detailCount(x.amount))+'</strong></div>').join('')+'</div>':detailEmpty())}
+function detailSectionContent(tab,data,m){
+ if(tab==='relations'){const rs=data?.relations?.edges||m.fullRelations?.edges||m.relations?.edges||[];return '<div class="row between"><h2>'+h(dl('Verknüpfte Titel','Related titles'))+'</h2>'+b('Franchise Timeline','franchise',m.id,'small')+'</div>'+(rs.length?'<div class="nf-related">'+rs.filter(e=>e.node?.id!==m.id).map(e=>detailMediaCard(e.node,uiText(detailRelation[e.relationType]||e.relationType))).join('')+'</div>':detailEmpty())}
+ if(tab==='characters'){const es=data.characters?.edges||[];return es.length?'<div class="nf-character-grid">'+es.map(e=>'<article>'+detailPersonCard(e.node,'character',e.role==='MAIN'?dl('Hauptfigur','Main character'):e.role==='SUPPORTING'?dl('Nebenfigur','Supporting character'):e.role)+(e.voiceActors?.length?'<details><summary>'+h(dl('Synchronsprecher','Voice actors'))+' · '+e.voiceActors.length+'</summary><div class="nf-voices">'+[...e.voiceActors].sort((a,b)=>Number(b.languageV2==='German')-Number(a.languageV2==='German')).map(v=>detailPersonCard(v,'staff',v.languageV2)).join('')+'</div></details>':'')+'</article>').join('')+'</div>':detailEmpty()}
+ if(tab==='staff'){const es=data.staff?.edges||[];return es.length?'<div class="nf-people-grid">'+es.map(e=>detailPersonCard(e.node,'staff',e.role)).join('')+'</div>':detailEmpty()}
+ if(tab==='recommendations'){const es=(data.recommendations?.nodes||[]).filter(x=>x.mediaRecommendation);return es.length?'<div class="nf-related">'+es.map(e=>detailMediaCard(e.mediaRecommendation,dl('Empfehlungsstimmen','Recommendation votes')+': '+detailCount(e.rating))).join('')+'</div>':detailEmpty()}
+ if(tab==='statistics'){const d=data.stats||{},r=data.rankings||m.rankings||[];return detailDistribution(dl('Bewertungsverteilung','Score distribution'),d.scoreDistribution||[],'score',x=>score(x))+detailDistribution(dl('Listenstatus','List status'),d.statusDistribution||[],'status',x=>uiText(NF.STATUS?.[x]||x))+detailBlock(dl('Ranglisten','Rankings'),r.length?'<div class="nf-ranking-grid">'+r.map(x=>'<div><strong>#'+h(x.rank)+'</strong><span data-no-translate>'+h([x.context,x.year,x.season,x.format].filter(Boolean).join(' · '))+'</span></div>').join('')+'</div>':detailEmpty())}
+ if(tab==='reviews'){const rs=data.reviews?.nodes||[];return rs.length?'<div class="nf-review-grid">'+rs.map(r=>'<article><div class="row between"><strong data-no-translate>'+h(r.user?.name||'—')+'</strong>'+badge(score(r.score))+'</div><p data-no-translate>'+h(prefs.spoilers&&!prefs.spoilerOverrides[m.id]?dl('Rezension ausgeblendet','Review hidden'):r.summary||'')+'</p><small>'+h(dl('Hilfreich','Helpful')+': '+detailCount(r.rating)+' / '+detailCount(r.ratingAmount))+'</small>'+b(dl('Lesen','Read review'),'detailReview',r.id,'small')+'</article>').join('')+'</div>':detailEmpty()}
+ if(tab==='schedule'){const es=data.airingSchedule?.nodes||[];return es.length?'<div class="nf-episode-list">'+es.map(e=>'<div><strong>'+h(dl('Folge','Episode')+' '+e.episode)+'</strong><span>'+h(new Date(e.airingAt*1000).toLocaleString(uiLocale(),{dateStyle:'medium',timeStyle:'short'}))+'</span>'+badge(e.airingAt*1000>Date.now()?dl('Geplant','Upcoming'):dl('Ausgestrahlt','Aired'))+'</div>').join('')+'</div>':detailEmpty()}
+ return detailEmpty()
+}
+function detailKey(id,tab,page){return id+'|'+tab+'|'+page}
+function detailRenderSection(id,m,tab,page){const key=detailKey(id,tab,page),data=detailSectionCache.get(key),paginated=!['statistics','relations'].includes(tab),connection=data?.[tab==='schedule'?'airingSchedule':tab],info=connection?.pageInfo;
+ if(!data&&tab!=='relations'){if(detailSectionLoads.has(key))return empty(dl('Daten werden geladen …','Loading data …'));return empty(navigator.onLine===false?dl('Offline – noch keine Daten geladen.','Offline – not loaded yet.'):dl('Daten noch nicht verfügbar.','Data not available yet.'))+b(dl('Erneut laden','Retry'),'detailTabReload','','small')}
+ return detailSectionContent(tab,data||{},m)+(!data&&tab==='relations'&&navigator.onLine===true&&!detailSectionLoads.has(key)?b(dl('Erneut laden','Retry'),'detailTabReload','','small'):'')+(paginated&&info?'<div class="nf-detail-pagination">'+b('‹','detailPage',page-1,'small',page<=1?'disabled':'')+'<span>'+h(dl('Seite','Page')+' '+page)+'</span>'+b('›','detailPage',page+1,'small',!info.hasNextPage?'disabled':'')+'</div>':'')+(detailSectionLoads.has(key)?'<small>'+h(dl('Wird aktualisiert …','Refreshing …'))+'</small>':'');
+}
 function displayDetail(id,media,loading=false,failed=false){
- const owned=row(id),m=media||{id,title:{romaji:'Anime #'+id}},r=owned||{mediaId:id,media:m,progress:0,score:0};
- const val=(label,value)=>'<div><small>'+h(uiText(label))+'</small><strong class="nf-media-value" data-no-translate>'+h(value??'—')+'</strong></div>';
- const titleList=[...new Set([m.title?.english,m.title?.romaji,m.title?.native,...(m.synonyms||[])].filter(Boolean))];
- const description=String(m.description||'').replace(/<br\s*\/?\s*>/gi,'\n').replace(/<[^>]*>/g,'').trim();
- const reveal=!prefs.spoilers||!!prefs.spoilerOverrides[id];
- const relations=(m.relations?.edges||[]).filter(e=>e.node?.type==='ANIME'&&e.node.id!==id);
- const summary='<section class="nf-detail-section"><h2>'+h(uiText('Beschreibung'))+'</h2>'+(reveal?(description?'<p class="nf-description" data-no-translate>'+h(description)+'</p><small>'+h(uiText('Beschreibung in der von AniList gelieferten Sprache.'))+'</small>':empty(loading?'Details werden geladen …':'Keine Beschreibung verfügbar.')):'<div class="row between"><span class="sub">'+h(uiText('Beschreibung ist durch Spoiler Shield ausgeblendet.'))+'</span>'+b('Anzeigen','detailReveal',id,'small')+'</div>')+'</section>';
- const rel=relations.length?'<section class="nf-detail-section"><div class="sectionhead"><h2>Franchise</h2>'+b('Franchise Timeline','franchise',id,'small')+'</div><div class="nf-related">'+relations.map(e=>'<button class="nf-related-item" data-act="animeDetails" data-id="'+e.node.id+'">'+img(detailCache.get(e.node.id)||e.node)+'<span class="grow"><strong data-no-translate>'+h(NF.title(e.node))+'</strong><small>'+h(uiText(detailRelation[e.relationType]||'Weitere Beziehung'))+' · '+h(e.node.seasonYear||'—')+'</small></span><span aria-hidden="true">›</span></button>').join('')+'</div></section>':'';
+ const owned=row(id),m=media||{id,title:{romaji:'Anime #'+id}},r=owned||{mediaId:id,media:m,progress:0,score:0},tab=S.detailTab||'overview',page=S.detailPage||1;
  S.detailId=id;S.detailMedia=m;
  openModal('Anime-Details',sceneBanner({...r,media:m},{label:m.format||'Anime',meta:[m.seasonYear,uiText(detailStatus[m.status]||'Unbekannt')].filter(Boolean).join(' · '),kind:'details',smaller:true})+
  '<div class="nf-detail-meta">'+(owned?badge(status(owned),owned.status):badge('Nicht auf deiner Liste'))+(loading?badge('Details werden geladen …'):failed?badge('Zusätzliche Details nicht erreichbar'):navigator.onLine===false?badge('Offline · zuletzt bekannte Informationen.'): '')+'</div>'+
- '<div class="nf-detail-grid">'+val('Deine Bewertung',owned?score(owned.score):'—')+val('Community',score(m.averageScore))+val('Fortschritt',owned?owned.progress+'/'+(m.episodes??'?'):'—')+val('Folgen',m.episodes)+val('Dauer',m.duration?m.duration+' min':null)+val('Format',m.format)+val('Veröffentlichungsstatus',uiText(detailStatus[m.status]||'Unbekannt'))+val('Saison',[uiText(detailSeason[m.season]||''),m.seasonYear].filter(Boolean).join(' ')||'—')+val('Start',detailDate(m.startDate))+val('Ende',detailDate(m.endDate))+val('Vorlage',uiText(detailSource[m.source]||m.source||'—'))+val('Nächste Folge',m.nextAiringEpisode?.airingAt?m.nextAiringEpisode.episode+' · '+new Date(m.nextAiringEpisode.airingAt*1000).toLocaleDateString(uiLocale()):'—')+val('Genres',(m.genres||[]).join(', ')||'—')+val('Studios',(m.studios?.nodes||[]).map(x=>x.name).join(', ')||'—')+'</div>'+
- (titleList.length>1?'<section class="nf-detail-section"><h2>'+h(uiText('Alternative Titel'))+'</h2><div class="nf-title-list" data-no-translate>'+titleList.map(t=>'<span>'+h(t)+'</span>').join('')+'</div></section>':'')+summary+rel,
- b('Schliessen','closeModal')+b('Details aktualisieren','detailRefresh',id,'small',loading||navigator.onLine===false?'disabled':'')+b(owned?'Bearbeiten':'Hinzufügen','detailEdit',id,'primary'),true);
+ '<nav class="nf-detail-tabs" aria-label="'+attr(dl('Anime-Informationen','Anime information'))+'">'+detailTabs().map(([key,label])=>'<button class="'+(key===tab?'active':'')+'" aria-pressed="'+(key===tab)+'" data-act="detailTab" data-id="'+key+'">'+h(label)+'</button>').join('')+'</nav><div class="nf-detail-content">'+(tab==='overview'?detailOverview(id,m,owned,loading):detailRenderSection(id,m,tab,page))+'</div>',
+ (S.detailTrail?.length?b(dl('‹ Zurück','‹ Back'),'detailBack','','small'):'')+b('Schliessen','closeModal')+b('Details aktualisieren','detailRefresh',id,'small',loading||navigator.onLine===false?'disabled':'')+b(owned?'Bearbeiten':'Hinzufügen','detailEdit',id,'primary'),true);
 }
-function animeDetails(id,force=false){
+function detailSection(tab,page=1,force=false){
+ if(!detailTabs().some(([k])=>k===tab))return;const id=S.detailId,m=localDetailMedia(id);if(!m)return;
+ page=Math.max(1,Math.min(1000,Number(page)||1));S.detailTab=tab;S.detailPage=page;
+ if(tab==='overview'){animeDetails(id,force,true);return}
+ const key=detailKey(id,tab,page),epoch=sessionEpoch;
+ if(navigator.onLine===true&&(force||!detailSectionCache.has(key))&&!detailSectionLoads.has(key)){
+  const paginated=!['relations','statistics'].includes(tab),query='query($id:Int!'+(paginated?',$page:Int!':'')+'){Media(id:$id,type:ANIME){id '+detailQueries[tab]+'}}';
+  const p=gql(query,paginated?{id,page}:{id},false).then(d=>{if(d.Media?.id!==id)throw Error('Details unavailable');if(epoch===sessionEpoch){detailSectionCache.set(key,d.Media);while(detailSectionCache.size>100)detailSectionCache.delete(detailSectionCache.keys().next().value)}}).catch(()=>{}).finally(()=>{if(detailSectionLoads.get(key)===p)detailSectionLoads.delete(key);if(epoch===sessionEpoch&&S.modal==='Anime-Details'&&S.detailId===id&&S.detailTab===tab&&S.detailPage===page)displayDetail(id,localDetailMedia(id))});
+  detailSectionLoads.set(key,p);
+ }
+ displayDetail(id,m);
+}
+function animeDetails(id,force=false,keep=false){
  id=Number(id);if(!Number.isSafeInteger(id)||id<=0)return;
+ if(!keep&&(S.modal!=='Anime-Details'||S.detailId!==id)){S.detailTrail=[];S.detailTab='overview';S.detailPage=1;}
  const m=localDetailMedia(id);if(row(id))rememberViewed(id);
+ if(S.detailTab!=='overview'&&m){detailSection(S.detailTab,S.detailPage,force);return}
  const online=navigator.onLine===true,load=online&&(force||!detailCache.has(id));
  if(m||online)displayDetail(id,m,load);else {toast('Keine zusätzlichen Informationen verfügbar.',true);return}
  if(!load)return;
  const nonce=modalNonce,epoch=sessionEpoch;
  let promise=detailLoads.get(id);
  if(!promise){
-  promise=gql('query($id:Int!){Media(id:$id,type:ANIME){'+NF.MEDIA+' startDate{year month day} endDate{year month day} source(version:2)}}',{id},false).then(d=>{
+  promise=gql('query($id:Int!){Media(id:$id,type:ANIME){'+detailOverviewFields+'}}',{id},false).then(d=>{
    if(d.Media?.id!==id)throw Error('Anime nicht gefunden.');
    if(epoch===sessionEpoch){detailCache.set(id,d.Media);while(detailCache.size>80)detailCache.delete(detailCache.keys().next().value)}
    return d.Media;
@@ -147,6 +210,23 @@ function animeDetails(id,force=false){
   detailLoads.set(id,promise);
  }
  promise.then(result=>{if(epoch===sessionEpoch&&modalNonce===nonce&&S.detailId===id&&S.modal==='Anime-Details')displayDetail(id,result,false)}).catch(()=>{if(epoch===sessionEpoch&&modalNonce===nonce&&S.detailId===id&&S.modal==='Anime-Details')displayDetail(id,m,false,true)});
+}
+function detailNavigate(id){S.detailTrail=[...(S.detailTrail||[]),{id:S.detailId,tab:S.detailTab,page:S.detailPage}].slice(-25);S.detailTab='overview';S.detailPage=1;animeDetails(id,false,true)}
+function detailBack(){const prev=S.detailTrail?.pop();if(!prev)return;S.detailTab=prev.tab;S.detailPage=prev.page;S.detailId=prev.id;animeDetails(prev.id,false,true)}
+function detailReturn(){const id=S.detailId,tab=S.detailTab,page=S.detailPage;animeDetails(id,false,true);if(tab!=='overview'&&S.detailTab!==tab)detailSection(tab,page)}
+function detailSupplement(kind,id){
+ id=Number(id);if(!Number.isSafeInteger(id)||id<=0)return;
+ const configs={
+ character:['Character','Character(id:$id){id name{full native alternative} image{large} description(asHtml:false) gender age bloodType dateOfBirth{year month day} favourites media(page:1,perPage:12){nodes{'+detailMediaFields+'}}}'],
+ staff:['Staff','Staff(id:$id){id name{full native alternative} image{large} description(asHtml:false) languageV2 primaryOccupations gender age dateOfBirth{year month day} favourites staffMedia(page:1,perPage:12){nodes{'+detailMediaFields+'}}}'],
+ review:['Review','Review(id:$id){id summary body(asHtml:false) score rating ratingAmount user{name}}'],
+ manga:['Media','Media(id:$id,type:MANGA){id title{english romaji native} coverImage{large} description(asHtml:false) format status chapters volumes averageScore genres startDate{year month day} endDate{year month day}}']
+ },cfg=configs[kind];if(!cfg)return;
+ const foot=b(dl('‹ Zurück zum Anime','‹ Back to anime'),'detailReturn')+b('Schliessen','closeModal'),key='supplement|'+kind+'|'+id,epoch=sessionEpoch,label=kind==='review'?dl('Rezension','Review'):kind==='manga'?'Manga':kind==='staff'?dl('Mitwirkende','Staff'):dl('Charakter','Character');
+ const show=x=>{const desc=detailText(x.body||x.description),name=kind==='review'?x.user?.name:kind==='manga'?NF.title(x):x.name?.full;openModal(label,'<div class="nf-person-profile">'+(kind==='review'?'':img({coverImage:x.coverImage||{large:x.image?.large},title:{romaji:name}}))+'<div><h2 data-no-translate>'+h(name||'—')+'</h2><div class="nf-title-list">'+[x.name?.native,...(x.name?.alternative||[]),x.languageV2,x.gender,x.age,x.bloodType,x.favourites!=null?dl('Favoriten','Favourites')+': '+detailCount(x.favourites):'',x.dateOfBirth?.year?detailDate(x.dateOfBirth):'',...(x.primaryOccupations||[]),x.format,x.status,x.score?score(x.score):'',x.averageScore?score(x.averageScore):'',x.chapters?dl('Kapitel','Chapters')+': '+x.chapters:'',x.volumes?dl('Bände','Volumes')+': '+x.volumes:''].filter(Boolean).map(v=>'<span data-no-translate>'+h(v)+'</span>').join('')+'</div></div></div>'+(desc?'<p class="nf-description" data-no-translate>'+h(desc)+'</p>':detailEmpty())+((x.media?.nodes||x.staffMedia?.nodes)?.length?detailBlock(dl('Weitere Werke (Auswahl)','Related works (selection)'),'<div class="nf-related">'+(x.media?.nodes||x.staffMedia?.nodes).map(m=>detailMediaCard(m)).join('')+'</div>'):''),foot,true)};
+ const cached=detailSectionCache.get(key);if(cached){show(cached);return}
+ openModal(label,empty(navigator.onLine===false?dl('Offline – Daten nicht verfügbar.','Offline – data unavailable.'):dl('Wird geladen …','Loading …')),foot,true);if(navigator.onLine!==true)return;
+ const nonce=modalNonce;gql('query($id:Int!){'+cfg[1]+'}',{id},false).then(d=>{const x=d[cfg[0]];if(!x)throw Error('Unavailable');if(epoch===sessionEpoch){detailSectionCache.set(key,x);while(detailSectionCache.size>100)detailSectionCache.delete(detailSectionCache.keys().next().value)}if(epoch===sessionEpoch&&modalNonce===nonce)show(x)}).catch(()=>{if(epoch===sessionEpoch&&modalNonce===nonce)openModal(label,detailEmpty(),foot,true)})
 }
 function exportHall(){const rs=NF.hallOfFameRows(S.rows,[...franchiseCache.values()]).slice(0,10);if(!rs.length){toast('Noch keine Hall of Fame.');return}openModal('Hall of Fame teilen','<p>Nur die angezeigten Titel werden in ein lokal erzeugtes Bild übernommen.</p><label>'+check('hideShareScores',prefs.hideShareScores,'data-pref="hideShareScores"')+' Bewertungen ausblenden</label><div>'+rs.map((r,i)=>'<div class="row between"><span>'+h((i+1)+'. '+title(r))+'</span>'+(!prefs.hideShareScores?badge(score(r.score)):'')+'</div>').join('')+'</div>',b('Abbrechen','closeModal')+b('PNG exportieren','hallDownload','','primary'))}
 function downloadHall(){const rs=NF.hallOfFameRows(S.rows,[...franchiseCache.values()]).slice(0,10),canvas=document.createElement('canvas');canvas.width=1100;canvas.height=200+rs.length*76;const g=canvas.getContext('2d'),grad=g.createLinearGradient(0,0,1100,canvas.height);grad.addColorStop(0,'#15203b');grad.addColorStop(1,'#0c0f1a');g.fillStyle=grad;g.fillRect(0,0,canvas.width,canvas.height);g.fillStyle='#aaa9fe';g.font='bold 25px sans-serif';g.fillText('NIGHTFALL',48,55);g.fillStyle='#ffffff';g.font='bold 58px sans-serif';g.fillText('Hall of Fame',48,127);rs.forEach((r,i)=>{let y=170+i*76;g.fillStyle=i===0?'#443a29':'#1b253c';g.fillRect(40,y,1020,65);g.fillStyle='#eec77e';g.font='bold 28px sans-serif';g.fillText(String(i+1).padStart(2,'0'),57,y+43);g.fillStyle='#eef2fb';g.font='bold 26px sans-serif';let text=title(r);while(text.length>1&&g.measureText(text).width>850-(prefs.hideShareScores?0:100))text=text.slice(0,-2)+'…';g.fillText(text,130,y+43);if(!prefs.hideShareScores){g.textAlign='right';g.fillStyle='#74e5d7';g.fillText(score(r.score),1039,y+43);g.textAlign='left'}});canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='Nightfall-Hall-of-Fame.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)},'image/png')}

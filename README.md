@@ -25,8 +25,8 @@ Unter Entdecken > Offene Sequels erscheinen nicht abgeschlossene Fortsetzungen b
 
 ## Bedienung & Sprache
 - Deutsch/Englisch in der oberen Leiste oder unter Einstellungen > Darstellung; die Sprache wird lokal pro Browser gespeichert. Anime-Namen, Custom Lists, Notizen und von AniList gelieferte Beschreibungen werden nicht automatisch übersetzt.
-- Titel und Cover öffnen interne Anime-Details. Der Stift bzw. Bearbeiten öffnet die Bearbeitung. Zusätzliche Veröffentlichungsdaten werden bei Bedarf von AniList geladen und für die Sitzung gecacht; offline sind bekannte Daten verfügbar. Keine externen Anime-/Profil-Links in den Ansichten.
-- Dialoge schliessen durch einen Klick auf den Hintergrund, ausser beim Speichern. Bei ungespeicherten Anime-Formularänderungen wird nachgefragt. Das Hover-Infofenster ist entfernt.
+- Titel und Cover öffnen interne Anime-Details. Der Stift bzw. Bearbeiten öffnet die Bearbeitung. Die interne Detailansicht bietet Übersicht, Charaktere und Synchronsprecher, Mitwirkende, Franchise/Verknüpfungen (inklusive Manga), Empfehlungen, Bewertungs- und Statusverteilungen, Rezensionen sowie Folgentermine. Einzelne Charakter-, Personal-, Manga- und Rezensionsdetails sind intern aufrufbar. Weitere Daten werden erst beim Öffnen des jeweiligen Bereichs geladen, paginiert und begrenzt für die Sitzung gecacht; offline sind bekannte Daten verfügbar. Die verfügbaren Daten hängen von der AniList-API ab. Keine externen Anime-/Profil-Links in den Ansichten.
+- Dialoge schliessen durch einen Klick auf den Hintergrund, ausser beim Speichern. Ungespeicherte Formularänderungen werden dabei verworfen, nicht übertragen. Das Hover-Infofenster ist entfernt.
 - Mobil: untere Navigation, Cover-Ansicht als Standard, angepasste Filter, Dialoge und Touch-Flächen.
 
 ## Installation und Updates

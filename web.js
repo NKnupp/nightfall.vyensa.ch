@@ -202,7 +202,7 @@ function paintDetailTab(id,m,tab,page,resetScroll=false){
  if(!detailIsOpen(id)||!m)return;
  const modal=$('modal'),content=modal.querySelector('.nf-detail-content');
  if(!content||Number(content.dataset.mediaId)!==id){displayDetail(id,m,detailLoads.has(id));return}
- content.innerHTML=tab==='overview'?detailOverview(id,m,row(id),detailLoads.has(id)):detailRenderSection(id,m,tab,page);
+ content.innerHTML=tab==='overview'?detailOverview(id,m,row(id),detailLoads.has(id)):detailRenderSection(id,m,tab,page);content.dataset.tab=tab;content.dataset.page=String(page);
  for(const button of modal.querySelectorAll('.nf-detail-tabs button')){
   const active=button.dataset.id===tab;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))
  }
@@ -233,11 +233,13 @@ function prefetchDetailTabs(id,overviewPromise=null){
 }
 function displayDetail(id,media,loading=false,failed=false){
  const owned=row(id),m=media||{id,title:{romaji:'Anime #'+id}},r=owned||{mediaId:id,media:m,progress:0,score:0},tab=S.detailTab||'overview',page=S.detailPage||1;
+ const oldContent=$('modal').querySelector('.nf-detail-content');const scroll=oldContent&&Number(oldContent.dataset.mediaId)===id&&oldContent.dataset.tab===tab&&Number(oldContent.dataset.page)===page?oldContent.scrollTop:0;
  S.detailId=id;S.detailMedia=m;setAnimeRoute(id);
  openModal('Anime-Details',sceneBanner({...r,media:m},{label:m.format||'Anime',meta:[m.seasonYear,uiText(detailStatus[m.status]||'Unbekannt')].filter(Boolean).join(' · '),kind:'details',smaller:true})+
  '<div class="nf-detail-meta">'+(owned?badge(status(owned),owned.status):badge('Nicht auf deiner Liste'))+(loading?badge('Details werden geladen …'):failed?badge('Zusätzliche Details nicht erreichbar'):navigator.onLine===false?badge('Offline · zuletzt bekannte Informationen.'): '')+'</div>'+
- '<nav class="nf-detail-tabs" aria-label="'+attr(dl('Anime-Informationen','Anime information'))+'">'+detailTabs().map(([key,label])=>'<button class="'+(key===tab?'active':'')+'" aria-pressed="'+(key===tab)+'" data-act="detailTab" data-id="'+key+'">'+h(label)+'</button>').join('')+'</nav><div class="nf-detail-content" data-media-id="'+id+'">'+(tab==='overview'?detailOverview(id,m,owned,loading):detailRenderSection(id,m,tab,page))+'</div>',
+ '<nav class="nf-detail-tabs" aria-label="'+attr(dl('Anime-Informationen','Anime information'))+'">'+detailTabs().map(([key,label])=>'<button class="'+(key===tab?'active':'')+'" aria-pressed="'+(key===tab)+'" data-act="detailTab" data-id="'+key+'">'+h(label)+'</button>').join('')+'</nav><div class="nf-detail-content" data-media-id="'+id+'" data-tab="'+attr(tab)+'" data-page="'+page+'">'+(tab==='overview'?detailOverview(id,m,owned,loading):detailRenderSection(id,m,tab,page))+'</div>',
  (S.detailTrail?.length?b(dl('‹ Zurück','‹ Back'),'detailBack','','small'):'')+b('Schliessen','closeModal')+(!S.viewer&&navigator.onLine===true?b('Anmelden','connectModal','','small'):'')+b('Details aktualisieren','detailRefresh',id,'small',loading||navigator.onLine===false?'disabled':'')+b(owned?'Bearbeiten':'Hinzufügen','detailEdit',id,'primary'),true,m);
+ const content=$('modal').querySelector('.nf-detail-content');if(content&&scroll)content.scrollTop=scroll;
 }
 function detailSection(tab,page=1,force=false){
  if(!detailTabs().some(([k])=>k===tab))return;const id=S.detailId,m=localDetailMedia(id);if(!m)return;

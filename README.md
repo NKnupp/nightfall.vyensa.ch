@@ -46,3 +46,7 @@ Unter Entdecken > Offene Sequels erscheinen nicht abgeschlossene Fortsetzungen b
 - https://docs.anilist.co/guide/terms-of-use
 - https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site
 - https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site
+
+## Cast & Benachrichtigungen
+- Charaktere als kompakte Porträtkarten, Synchronsprecher in einer eigenen Ansicht, Mitwirkende als gleich hohe Karten mit vollständigen Aufgaben im Profil (mehrere Rollen derselben Person innerhalb der geladenen Seite zusammengefasst).
+- Gelesene Meldungen werden unabhängig von den Programmeinstellungen pro AniList-Konto lokal gespeichert. Dieselbe Episode bleibt auch nach ihrem Sendetermin gelesen. Neue Episoden und geänderte Veröffentlichungsstatus bei Fortsetzungen bleiben neue Meldungen. Filter für ungelesene Meldungen und einzeln als gelesen markieren. Keine geräteübergreifende Synchronisation; lokale Kontodaten löschen entfernt auch den Lesestatus.

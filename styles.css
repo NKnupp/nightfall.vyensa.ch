@@ -607,3 +607,28 @@ body[data-visual="spectra"][data-motion="on"] .hero-thumb:hover{transform:transl
 .nf-review-grid{display:grid;gap:8px}.nf-review-grid article p{overflow-wrap:anywhere;margin:10px 0}.nf-review-grid article>button{float:right}.nf-review-grid article:after{content:'';display:block;clear:both}.nf-episode-list{display:grid;gap:4px}.nf-episode-list>div{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px;border-bottom:1px solid var(--line);flex-wrap:wrap}.nf-episode-list>div>span{font-size:12px}
 .overlay-modal:not(.hidden){pointer-events:auto}
 @media(max-width:650px){.nf-detail-tabs{margin-top:10px}.nf-detail-tabs button{padding:9px 10px;min-height:38px}.nf-character-grid,.nf-people-grid,.nf-ranking-grid{grid-template-columns:1fr}.nf-person-profile>.cover{width:80px;height:112px}.nf-detail-bars>div{grid-template-columns:70px 1fr auto}.nf-detail-bars>div>span{overflow-wrap:anywhere}}
+
+/* Compact, art-forward cast and consistent production credits. */
+.nf-detail-content .nf-character-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:11px;align-items:start}
+.nf-detail-content .nf-character-card{min-width:0;padding:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:13px;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 7%,var(--panel)),var(--panel));box-shadow:0 4px 10px #0002}
+.nf-detail-content .nf-character-card .nf-person-portrait{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-height:0;padding:0;border:0;border-radius:0;text-align:left;overflow:hidden;background:transparent;width:100%}
+.nf-detail-content .nf-person-portrait .cover{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:center 25%;border-radius:0;display:block;background:var(--panel)}
+.nf-person-portrait>span{display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:10px 9px 9px;min-height:69px;width:100%;box-sizing:border-box}
+.nf-person-portrait strong,.nf-person-credit strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;font-size:12px;overflow-wrap:anywhere}
+.nf-person-portrait small{margin:0;line-height:1.25;font-size:11px;color:var(--accent)}
+.nf-detail-content .nf-voice-button,.nf-voice-button-placeholder{min-height:35px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;flex:none}
+.nf-detail-content .nf-voice-button{display:flex;justify-content:space-between;align-items:center;gap:3px;padding:7px 8px;font-size:10px;white-space:normal;text-align:left;color:var(--muted)}
+.nf-voice-button span:last-child{white-space:nowrap;color:var(--accent)}
+.nf-detail-content .nf-character-card:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.nf-voice-heading{margin:0 0 13px}.nf-voice-heading h2{margin:0 0 3px}.nf-voice-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px}
+.nf-detail-content .nf-people-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(211px,1fr));gap:9px;align-items:stretch}
+.nf-detail-content .nf-person-credit{width:100%;height:104px;display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;align-items:center;justify-content:start;padding:10px;text-align:left;overflow:hidden;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+.nf-detail-content .nf-person-credit .cover{width:54px;height:76px;object-fit:cover;object-position:center 25%;border-radius:7px}
+.nf-detail-content .nf-person-credit>span{display:block;width:100%;min-width:0;overflow:hidden}
+.nf-detail-content .nf-person-credit small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.35;max-height:2.7em;margin-top:5px}
+.nf-person-credit:hover,.nf-person-credit:focus-visible{border-color:var(--accent)}.nf-character-card:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.nf-full-credits{margin:5px 0 15px;padding-left:20px;line-height:1.6;overflow-wrap:anywhere;color:var(--ink)}
+.nf-notification-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.nf-notification-actions{display:flex;align-items:center;gap:6px;flex:none}.nf-read-label{font-size:11px;white-space:nowrap;color:var(--muted)}
+@media(max-width:650px){.nf-detail-content .nf-character-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.nf-detail-content .nf-person-portrait .cover{aspect-ratio:4/5}.nf-person-portrait>span{min-height:68px;padding:8px}.nf-detail-content .nf-people-grid{grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px}.nf-detail-content .nf-person-credit{height:183px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:7px;padding:9px}.nf-detail-content .nf-person-credit .cover{width:100%;height:89px;object-fit:contain;background:color-mix(in srgb,var(--accent) 7%,var(--panel))}.nf-detail-content .nf-person-credit>span{padding:0 2px}.nf-voice-grid{grid-template-columns:1fr}.nf-notification-actions{flex-wrap:wrap;justify-content:flex-end;max-width:90px}.nf-notification-actions button{min-height:35px}}
+@media(max-width:350px){.nf-detail-content .nf-character-grid,.nf-detail-content .nf-people-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nf-detail-content .nf-voice-button{font-size:9px}}

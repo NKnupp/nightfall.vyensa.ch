@@ -187,12 +187,54 @@ function detailRenderSection(id,m,tab,page){const key=detailKey(id,tab,page),dat
  if(!data&&tab!=='relations'){if(detailSectionLoads.has(key))return empty(dl('Daten werden geladen …','Loading data …'));return empty(navigator.onLine===false?dl('Offline – noch keine Daten geladen.','Offline – not loaded yet.'):dl('Daten noch nicht verfügbar.','Data not available yet.'))+b(dl('Erneut laden','Retry'),'detailTabReload','','small')}
  return detailSectionContent(tab,data||{},m)+(!data&&tab==='relations'&&navigator.onLine===true&&!detailSectionLoads.has(key)?b(dl('Erneut laden','Retry'),'detailTabReload','','small'):'')+(paginated&&info?'<div class="nf-detail-pagination">'+b('‹','detailPage',page-1,'small',page<=1?'disabled':'')+'<span>'+h(dl('Seite','Page')+' '+page)+'</span>'+b('›','detailPage',page+1,'small',!info.hasNextPage?'disabled':'')+'</div>':'')+(detailSectionLoads.has(key)?'<small>'+h(dl('Wird aktualisiert …','Refreshing …'))+'</small>':'');
 }
+// Cache only the fields of each section; a combined request does not duplicate its payload.
+const detailSectionFields={characters:['characters'],staff:['staff'],relations:['relations'],recommendations:['recommendations'],statistics:['stats','rankings'],reviews:['reviews'],schedule:['airingSchedule']};
+function storeDetailSection(id,tab,page,media){
+ const fields=detailSectionFields[tab];if(!fields||!fields.some(f=>Object.hasOwn(media,f)))return;
+ const data={id};for(const f of fields)if(Object.hasOwn(media,f))data[f]=media[f];
+ const key=detailKey(id,tab,page);detailSectionCache.delete(key);detailSectionCache.set(key,data);
+ while(detailSectionCache.size>140)detailSectionCache.delete(detailSectionCache.keys().next().value);
+}
+function detailIsOpen(id){return S.modal==='Anime-Details'&&S.detailId===id}
+function paintDetailTab(id,m,tab,page,resetScroll=false){
+ if(!detailIsOpen(id)||!m)return;
+ const modal=$('modal'),content=modal.querySelector('.nf-detail-content');
+ if(!content||Number(content.dataset.mediaId)!==id){displayDetail(id,m,detailLoads.has(id));return}
+ content.innerHTML=tab==='overview'?detailOverview(id,m,row(id),detailLoads.has(id)):detailRenderSection(id,m,tab,page);
+ for(const button of modal.querySelectorAll('.nf-detail-tabs button')){
+  const active=button.dataset.id===tab;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))
+ }
+ localizeUI(content);
+ if(resetScroll){const body=modal.querySelector('.modalbody');if(body)body.scrollTop=0}
+}
+// First pages are prefetched in one public, rate-limited request AFTER overview.
+// Individual pagination, retries and person/review popups continue to load on demand.
+function prefetchDetailTabs(id,overviewPromise=null){
+ if(navigator.onLine!==true||!detailIsOpen(id))return;
+ const tabs=Object.keys(detailQueries).filter(tab=>!detailSectionCache.has(detailKey(id,tab,1))&&!detailSectionLoads.has(detailKey(id,tab,1)));
+ if(!tabs.length)return;
+ const keys=tabs.map(tab=>detailKey(id,tab,1)),epoch=sessionEpoch;
+ const paginated=tabs.some(tab=>!['relations','statistics'].includes(tab));
+ const query='query($id:Int!'+(paginated?',$page:Int!':'')+'){Media(id:$id,type:ANIME){id '+tabs.map(tab=>detailQueries[tab]).join(' ')+'}}';
+ const p=Promise.resolve(overviewPromise).catch(()=>{}).then(()=>{
+  if(epoch!==sessionEpoch||!detailIsOpen(id)||navigator.onLine!==true)return null;
+  return gql(query,paginated?{id,page:1}:{id},false)
+ }).then(d=>{
+  if(d?.Media?.id!==id||epoch!==sessionEpoch)return;
+  for(const tab of tabs)storeDetailSection(id,tab,1,d.Media);
+ }).catch(()=>{}).finally(()=>{
+  for(const key of keys)if(detailSectionLoads.get(key)===p)detailSectionLoads.delete(key);
+  if(epoch===sessionEpoch&&detailIsOpen(id)&&S.detailPage===1&&tabs.includes(S.detailTab))paintDetailTab(id,localDetailMedia(id),S.detailTab,1)
+ });
+ for(const key of keys)detailSectionLoads.set(key,p);
+ return p;
+}
 function displayDetail(id,media,loading=false,failed=false){
  const owned=row(id),m=media||{id,title:{romaji:'Anime #'+id}},r=owned||{mediaId:id,media:m,progress:0,score:0},tab=S.detailTab||'overview',page=S.detailPage||1;
  S.detailId=id;S.detailMedia=m;setAnimeRoute(id);
  openModal('Anime-Details',sceneBanner({...r,media:m},{label:m.format||'Anime',meta:[m.seasonYear,uiText(detailStatus[m.status]||'Unbekannt')].filter(Boolean).join(' · '),kind:'details',smaller:true})+
  '<div class="nf-detail-meta">'+(owned?badge(status(owned),owned.status):badge('Nicht auf deiner Liste'))+(loading?badge('Details werden geladen …'):failed?badge('Zusätzliche Details nicht erreichbar'):navigator.onLine===false?badge('Offline · zuletzt bekannte Informationen.'): '')+'</div>'+
- '<nav class="nf-detail-tabs" aria-label="'+attr(dl('Anime-Informationen','Anime information'))+'">'+detailTabs().map(([key,label])=>'<button class="'+(key===tab?'active':'')+'" aria-pressed="'+(key===tab)+'" data-act="detailTab" data-id="'+key+'">'+h(label)+'</button>').join('')+'</nav><div class="nf-detail-content">'+(tab==='overview'?detailOverview(id,m,owned,loading):detailRenderSection(id,m,tab,page))+'</div>',
+ '<nav class="nf-detail-tabs" aria-label="'+attr(dl('Anime-Informationen','Anime information'))+'">'+detailTabs().map(([key,label])=>'<button class="'+(key===tab?'active':'')+'" aria-pressed="'+(key===tab)+'" data-act="detailTab" data-id="'+key+'">'+h(label)+'</button>').join('')+'</nav><div class="nf-detail-content" data-media-id="'+id+'">'+(tab==='overview'?detailOverview(id,m,owned,loading):detailRenderSection(id,m,tab,page))+'</div>',
  (S.detailTrail?.length?b(dl('‹ Zurück','‹ Back'),'detailBack','','small'):'')+b('Schliessen','closeModal')+(!S.viewer&&navigator.onLine===true?b('Anmelden','connectModal','','small'):'')+b('Details aktualisieren','detailRefresh',id,'small',loading||navigator.onLine===false?'disabled':'')+b(owned?'Bearbeiten':'Hinzufügen','detailEdit',id,'primary'),true,m);
 }
 function detailSection(tab,page=1,force=false){
@@ -202,10 +244,10 @@ function detailSection(tab,page=1,force=false){
  const key=detailKey(id,tab,page),epoch=sessionEpoch;
  if(navigator.onLine===true&&(force||!detailSectionCache.has(key))&&!detailSectionLoads.has(key)){
   const paginated=!['relations','statistics'].includes(tab),query='query($id:Int!'+(paginated?',$page:Int!':'')+'){Media(id:$id,type:ANIME){id '+detailQueries[tab]+'}}';
-  const p=gql(query,paginated?{id,page}:{id},false).then(d=>{if(d.Media?.id!==id)throw Error('Details unavailable');if(epoch===sessionEpoch){detailSectionCache.set(key,d.Media);while(detailSectionCache.size>100)detailSectionCache.delete(detailSectionCache.keys().next().value)}}).catch(()=>{}).finally(()=>{if(detailSectionLoads.get(key)===p)detailSectionLoads.delete(key);if(epoch===sessionEpoch&&S.modal==='Anime-Details'&&S.detailId===id&&S.detailTab===tab&&S.detailPage===page)displayDetail(id,localDetailMedia(id))});
+  const p=gql(query,paginated?{id,page}:{id},false).then(d=>{if(d.Media?.id!==id)throw Error('Details unavailable');if(epoch===sessionEpoch)storeDetailSection(id,tab,page,d.Media)}).catch(()=>{}).finally(()=>{if(detailSectionLoads.get(key)===p)detailSectionLoads.delete(key);if(epoch===sessionEpoch&&S.modal==='Anime-Details'&&S.detailId===id&&S.detailTab===tab&&S.detailPage===page)paintDetailTab(id,localDetailMedia(id),tab,page)});
   detailSectionLoads.set(key,p);
  }
- displayDetail(id,m);
+ if(detailIsOpen(id))paintDetailTab(id,m,tab,page,true);else displayDetail(id,m,detailLoads.has(id));
 }
 function animeDetails(id,force=false,keep=false){
  id=Number(id);if(!Number.isSafeInteger(id)||id<=0)return;
@@ -214,8 +256,8 @@ function animeDetails(id,force=false,keep=false){
  if(S.detailTab!=='overview'&&m){detailSection(S.detailTab,S.detailPage,force);return}
  const online=navigator.onLine===true,load=online&&(force||!detailCache.has(id));
  if(m||online)displayDetail(id,m,load);else {toast('Keine zusätzlichen Informationen verfügbar.',true);return}
- if(!load)return;
- const nonce=modalNonce,epoch=sessionEpoch;
+ if(!load){prefetchDetailTabs(id);return}
+ const epoch=sessionEpoch;
  let promise=detailLoads.get(id);
  if(!promise){
   promise=gql('query($id:Int!){Media(id:$id,type:ANIME){'+detailOverviewFields+'}}',{id},false).then(d=>{
@@ -225,7 +267,8 @@ function animeDetails(id,force=false,keep=false){
   }).finally(()=>{if(detailLoads.get(id)===promise)detailLoads.delete(id)});
   detailLoads.set(id,promise);
  }
- promise.then(result=>{if(epoch===sessionEpoch&&modalNonce===nonce&&S.detailId===id&&S.modal==='Anime-Details')displayDetail(id,result,false)}).catch(()=>{if(epoch===sessionEpoch&&modalNonce===nonce&&S.detailId===id&&S.modal==='Anime-Details')displayDetail(id,m,false,true)});
+ promise.then(result=>{if(epoch===sessionEpoch&&detailIsOpen(id))displayDetail(id,result,false)}).catch(()=>{if(epoch===sessionEpoch&&detailIsOpen(id))displayDetail(id,m,false,true)});
+ prefetchDetailTabs(id,promise);
 }
 function detailNavigate(id){S.detailTrail=[...(S.detailTrail||[]),{id:S.detailId,tab:S.detailTab,page:S.detailPage}].slice(-25);S.detailTab='overview';S.detailPage=1;animeDetails(id,false,true)}
 function detailBack(){const prev=S.detailTrail?.pop();if(!prev)return;S.detailTab=prev.tab;S.detailPage=prev.page;S.detailId=prev.id;animeDetails(prev.id,false,true)}

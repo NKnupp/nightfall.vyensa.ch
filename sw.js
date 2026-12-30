@@ -1,7 +1,7 @@
 'use strict';
 // Only same-origin, exact static release files. Never cache AniList API requests, authorization URLs, user data or images.
 const PREFIX='nightfall-shell:'+self.registration.scope+':';
-const CACHE=PREFIX+'97188cb8264b98c2';
+const CACHE=PREFIX+'934df58ce696359a';
 const FILES=["index.html", "styles.css", "core.js", "web.js", "app.js", "logo.png", "favicon.ico", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable.png"];
 const PATHS=new Set(FILES.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload',credentials:'omit'})))).then(()=>self.skipWaiting()))});

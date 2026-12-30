@@ -819,3 +819,36 @@ body[data-clean="on"] .dashboard-stack>.nf-fold{padding:9px 14px}
 
 .nf-filter-chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}.nf-filter-chips button{border:1px solid color-mix(in srgb,var(--accent) 33%,var(--line));color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel));min-height:29px;white-space:normal;text-align:left}
 body[data-clean="on"] .nf-settings-grid{grid-template-columns:minmax(0,1fr);max-width:1040px;margin-inline:auto}
+
+/* Detail workspace: fixed window geometry; scroll only the information pane. */
+body .dialog.nf-detail-dialog{
+ box-sizing:border-box;display:flex;flex-direction:column;min-height:0;
+ width:calc(100vw - 42px);max-width:none;
+ height:calc(100vh - 42px);height:calc(100dvh - 42px);
+ max-height:calc(100vh - 42px);max-height:calc(100dvh - 42px);
+ padding:0;overflow:hidden;animation:none;
+}
+body .dialog.nf-detail-dialog .modalhead,
+body .dialog.nf-detail-dialog .modalfoot{
+ position:static;flex:none;margin:0;padding:12px 26px;
+}
+body .dialog.nf-detail-dialog .modalbody{
+ flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;
+ scrollbar-gutter:stable;overscroll-behavior:contain;padding:16px 26px;
+}
+body .dialog.nf-detail-dialog .modalbody>*{flex-shrink:0;min-width:0}
+body .dialog.nf-detail-dialog .nf-detail-tabs{top:-16px;margin:0 0 8px;padding:12px 0}
+body .dialog.nf-detail-dialog .nf-detail-content{min-height:120px}
+body .dialog.nf-detail-dialog .scene-banner{min-height:clamp(200px,18vw,305px)}
+@media(min-width:1600px){
+ body .dialog.nf-detail-dialog .nf-detail-overview{grid-template-columns:minmax(0,1fr) minmax(350px,28%);gap:24px}
+ body .dialog.nf-detail-dialog .nf-detail-content .nf-character-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
+ body .dialog.nf-detail-dialog .nf-detail-content .nf-people-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+}
+@media(max-width:760px){
+ body .dialog.nf-detail-dialog{width:100%;max-width:100%;height:calc(100vh - 22px);height:calc(100dvh - 22px);max-height:calc(100vh - 22px);max-height:calc(100dvh - 22px)}
+ body .dialog.nf-detail-dialog .modalhead,body .dialog.nf-detail-dialog .modalfoot{padding:9px 12px}
+ body .dialog.nf-detail-dialog .modalbody{padding:10px 12px;scrollbar-gutter:auto}
+ body .dialog.nf-detail-dialog .nf-detail-tabs{top:-10px;padding:9px 0}
+ body .dialog.nf-detail-dialog .scene-banner{min-height:175px}
+}

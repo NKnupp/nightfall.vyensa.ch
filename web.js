@@ -41,6 +41,13 @@ function setUiLanguage(lang){if(!['de','en'].includes(lang))return;uiLanguage=la
 const LOGO="logo.png";
 const OAUTH_KEY='nightfall-web-v3:oauth-pending';
 function appRoot(){return new URL('./',window.location.href)}
+function validAnimeId(id){return /^\d{1,10}$/.test(String(id))&&Number.isSafeInteger(Number(id))&&Number(id)>0}
+function animeHref(id){return validAnimeId(id)?'#anime/'+Number(id):'#'}
+function animeRouteId(url=window.location.href){try{const m=new URL(url).hash.match(/^#anime\/(\d{1,10})$/);return m&&validAnimeId(m[1])?Number(m[1]):null}catch{return null}}
+function setAnimeRoute(id){if(!validAnimeId(id)||animeRouteId()===Number(id))return;try{window.history.replaceState(null,'',new URL(animeHref(id),appRoot()).href)}catch{}}
+function clearAnimeRoute(){if(animeRouteId())try{window.history.replaceState(null,'',appRoot().href)}catch{}}
+function animeTabTarget(el){if(!el)return null;const act=el.dataset?.act,id=el.dataset?.id||el.dataset?.hover;return validAnimeId(id)&&(!act||['animeDetails','discoverDetail','detailNavigate','edit','fetchMedia','franchise'].includes(act))?Number(id):null}
+function openAnimeNewTab(el,e){const id=animeTabTarget(el);if(!id||typeof window.open!=='function')return false;e.preventDefault();e.stopPropagation?.();window.open(new URL(animeHref(id),appRoot()).href,'_blank','noopener,noreferrer');return true}
 function oauthReturn(){return appRoot().href}
 function startOAuth(automatic=false){
  if(window.location.protocol!=='https:'||!window.crypto?.getRandomValues){toast('AniList-Anmeldung benötigt eine HTTPS-Adresse.',true);return}
@@ -48,7 +55,7 @@ function startOAuth(automatic=false){
   S.oauthNavigating=true;const bytes=crypto.getRandomValues(new Uint8Array(32));
   const state=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
   const redirect=oauthReturn();
-  sessionStorage.setItem(OAUTH_KEY,JSON.stringify({state,redirect,at:Date.now(),automatic}));
+  sessionStorage.setItem(OAUTH_KEY,JSON.stringify({state,redirect,at:Date.now(),automatic,animeId:animeRouteId()}));
   const url=new URL('https://anilist.co/api/v2/oauth/authorize');
   // AniList's documented implicit flow uses the Redirect URL registered on the application.
   // Do not send a second redirect_uri parameter; still bind the response to this origin and nonce.
@@ -66,7 +73,7 @@ function readOAuthCallback(){
  if(hash.has('error')||u.searchParams.has('error'))return {error:'AniList-Anmeldung abgebrochen oder fehlgeschlagen.'};
  const state=hash.get('state')||u.searchParams.get('state'),token=hash.get('access_token');
  if(!pending||pending.redirect!==oauthReturn()||!Number.isFinite(pending.at)||Date.now()-pending.at>600000||Date.now()<pending.at||!state||state!==pending.state||hash.getAll('access_token').length!==1||hash.getAll('state').length>1||u.searchParams.getAll('state').length>1||hash.has('state')&&u.searchParams.has('state')||!token||token.length>16000||!/^[-.\w~+/=]+$/.test(token)||hash.has('token_type')&&hash.get('token_type').toLowerCase()!=='bearer')return {error:'Ungültige oder abgelaufene Login-Rückmeldung. Bitte erneut über Nightfall anmelden.'};
- return {token};
+ return {token,animeId:validAnimeId(pending.animeId)?Number(pending.animeId):null};
 }
 let installPrompt=null;
 function installApp(){if(installPrompt){const p=installPrompt;installPrompt=null;p.prompt().catch(()=>toast('Installation konnte nicht gestartet werden.',true));return}openModal('Nightfall installieren','<p>Öffne im Browser das Menü und wähle „App installieren“ bzw. „Zum Startbildschirm hinzufügen“, sofern angeboten.</p><p>Die installierte App nutzt dieselbe sichere AniList-Anmeldung. Beim Neuladen kann eine neue Autorisierung erforderlich sein.</p>',b('Schliessen','closeModal'))}
@@ -88,7 +95,8 @@ async function autoOAuth(){
 function bootWeb(){
  let callback=null;try{callback=readOAuthCallback()}catch{callback={error:'Login-Rückmeldung konnte nicht gelesen werden.'}}
  if(callback?.error)toast(callback.error,true);
- if(callback?.token){const token=callback.token;callback.token=null;connect(token)}else if(!callback){autoOAuth()}
+ if(callback?.token){const token=callback.token,id=callback.animeId;callback.token=null;Promise.resolve(connect(token)).then(()=>{if(id)animeDetails(id)})}else if(!callback){const id=animeRouteId();if(id)animeDetails(id);else autoOAuth()}
+ window.addEventListener('hashchange',()=>{const id=animeRouteId();if(id)animeDetails(id);else if(S.modal==='Anime-Details')closeModal()});
  window.addEventListener('pageshow',e=>{if(e.persisted){S.oauthNavigating=false;try{sessionStorage.removeItem(OAUTH_KEY)}catch{}}});
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
  window.addEventListener('appinstalled',()=>{installPrompt=null;toast('Nightfall installiert.')});
@@ -141,18 +149,23 @@ function detailOverview(id,m,owned,loading){
  const studios=m.allStudios?.edges?.map(x=>x.node.name+(x.isMain?' ★':''))||m.studios?.nodes?.map(x=>x.name)||[];
  const tags=(m.tags||[]).filter(t=>reveal||!(t.isGeneralSpoiler||t.isMediaSpoiler)).sort((a,b)=>(b.rank||0)-(a.rank||0));
  const v=detailVal;
- return '<div class="nf-detail-grid">'+v('Deine Bewertung',owned?score(owned.score):'—')+v('Community',score(m.averageScore))+v(dl('Mittelwert','Mean score'),score(m.meanScore))+v('Fortschritt',owned?owned.progress+'/'+(m.episodes??'?'):'—')+v('Folgen',m.episodes)+v('Dauer',m.duration?m.duration+' min':null)+v('Format',m.format)+v('Veröffentlichungsstatus',uiText(detailStatus[m.status]||'Unbekannt'))+v('Saison',[uiText(detailSeason[m.season]||''),m.seasonYear].filter(Boolean).join(' ')||'—')+v('Start',detailDate(m.startDate))+v('Ende',detailDate(m.endDate))+v('Vorlage',uiText(detailSource[m.source]||m.source||'—'))+v(dl('Herkunft','Origin'),m.countryOfOrigin)+v(dl('Beliebtheit','Popularity'),detailCount(m.popularity))+v(dl('Favoriten','Favourites'),detailCount(m.favourites))+v('Nächste Folge',m.nextAiringEpisode?.airingAt?m.nextAiringEpisode.episode+' · '+new Date(m.nextAiringEpisode.airingAt*1000).toLocaleDateString(uiLocale()):'—')+'</div>'+
- detailBlock(uiText('Beschreibung'),reveal?(detailText(m.description)?'<p class="nf-description" data-no-translate>'+h(detailText(m.description))+'</p><small>'+h(uiText('Beschreibung in der von AniList gelieferten Sprache.'))+'</small>':empty(loading?'Details werden geladen …':'Keine Beschreibung verfügbar.')):'<div class="row between"><span class="sub">'+h(uiText('Beschreibung ist durch Spoiler Shield ausgeblendet.'))+'</span>'+b('Anzeigen','detailReveal',id,'small')+'</div>')+
- (titleList.length?detailBlock(uiText('Alternative Titel'),detailChips(titleList)):'')+
+ const metrics='<div class="nf-detail-metrics nf-detail-grid">'+v('Deine Bewertung',owned?score(owned.score):'—')+v('Community',score(m.averageScore))+v(dl('Mittelwert','Mean score'),score(m.meanScore))+v('Fortschritt',owned?owned.progress+'/'+(m.episodes??'?'):'—')+'</div>';
+ const facts='<div class="nf-detail-facts"><h2>'+h(dl('Anime-Informationen','Anime information'))+'</h2><div class="nf-detail-facts-grid">'+v('Folgen',m.episodes)+v('Dauer',m.duration?m.duration+' min':null)+v('Format',m.format)+v('Veröffentlichungsstatus',uiText(detailStatus[m.status]||'Unbekannt'))+v('Saison',[uiText(detailSeason[m.season]||''),m.seasonYear].filter(Boolean).join(' ')||'—')+v('Start',detailDate(m.startDate))+v('Ende',detailDate(m.endDate))+v('Vorlage',uiText(detailSource[m.source]||m.source||'—'))+v(dl('Herkunft','Origin'),m.countryOfOrigin)+v(dl('Beliebtheit','Popularity'),detailCount(m.popularity))+v(dl('Favoriten','Favourites'),detailCount(m.favourites))+v('Nächste Folge',m.nextAiringEpisode?.airingAt?m.nextAiringEpisode.episode+' · '+new Date(m.nextAiringEpisode.airingAt*1000).toLocaleDateString(uiLocale()):'—')+'</div></div>';
+ const desc=detailBlock(uiText('Beschreibung'),reveal?(detailText(m.description)?'<p class="nf-description" data-no-translate>'+h(detailText(m.description))+'</p><small>'+h(uiText('Beschreibung in der von AniList gelieferten Sprache.'))+'</small>':empty(loading?'Details werden geladen …':'Keine Beschreibung verfügbar.')):'<div class="row between"><span class="sub">'+h(uiText('Beschreibung ist durch Spoiler Shield ausgeblendet.'))+'</span>'+b('Anzeigen','detailReveal',id,'small')+'</div>');
+ const rels=(m.fullRelations?.edges||m.relations?.edges||[]).filter(e=>e.node?.id&&e.node.id!==id);
+ return metrics+'<div class="nf-detail-overview"><div class="nf-detail-main">'+desc+
  ((m.genres||[]).length?detailBlock(dl('Genres','Genres'),detailChips(m.genres)):'')+
+ (rels.length?detailBlock('Franchise','<div class="nf-related">'+rels.slice(0,4).map(e=>detailMediaCard(e.node,uiText(detailRelation[e.relationType]||e.relationType))).join('')+'</div>'+b(dl('Alle Verknüpfungen','All related titles'),'detailTab','relations','small')):'')+
+ (tags.length?detailBlock('Tags','<div class="nf-detail-tags">'+tags.map(t=>'<span data-no-translate>'+h(t.name)+' <small>'+h(t.rank??'—')+'%</small></span>').join('')+'</div>'):'')+'</div><div class="nf-detail-aside">'+facts+
  (studios.length?detailBlock(dl('Studios & Produktion','Studios & production'),detailChips(studios)):'')+
- (tags.length?detailBlock('Tags','<div class="nf-detail-tags">'+tags.map(t=>'<span data-no-translate>'+h(t.name)+' <small>'+h(t.rank??'—')+'%</small></span>').join('')+'</div>'):'');
+ (titleList.length?detailBlock(uiText('Alternative Titel'),detailChips(titleList)):'')+'</div></div>';
+
 }
 function detailRemember(m){if(!m?.id)return;detailRelatedCache.set(m.id,m);while(detailRelatedCache.size>180)detailRelatedCache.delete(detailRelatedCache.keys().next().value)}
 function detailMediaCard(m,subtitle=''){
  if(!m?.id)return '';detailRemember(m);
  const isAnime=m.type==='ANIME'||!m.type;
- return '<button class="nf-related-item" data-act="'+(isAnime?'detailNavigate':'detailManga')+'" data-id="'+Number(m.id)+'">'+img(m)+'<span class="grow"><strong data-no-translate>'+h(NF.title(m))+'</strong><small>'+h([subtitle,m.type==='MANGA'?'Manga':m.format,m.seasonYear,m.averageScore?score(m.averageScore):''].filter(Boolean).join(' · '))+'</small></span><span aria-hidden="true">›</span></button>';
+ return '<'+(isAnime?'a href="'+animeHref(m.id)+'"':'button type="button"')+' class="nf-related-item'+(isAnime?' nf-anime-link':'')+'" data-act="'+(isAnime?'detailNavigate':'detailManga')+'" data-id="'+Number(m.id)+'">'+img(m)+'<span class="grow"><strong data-no-translate>'+h(NF.title(m))+'</strong><small>'+h([subtitle,m.type==='MANGA'?'Manga':m.format,m.seasonYear,m.averageScore?score(m.averageScore):''].filter(Boolean).join(' · '))+'</small></span><span aria-hidden="true">›</span></'+(isAnime?'a':'button')+'>';
 }
 function detailPersonCard(person,type,role,variant='row'){if(!person?.id)return '';const name=person.name?.full||'—';return '<button type="button" class="nf-person nf-person-'+variant+'" data-act="detailPerson" data-id="'+type+':'+Number(person.id)+'" aria-label="'+attr([name,role].filter(Boolean).join(' · '))+'">'+img({coverImage:{large:person.image?.large||person.image?.medium},title:{romaji:name}})+'<span><strong data-no-translate>'+h(name)+'</strong><small data-no-translate>'+h(role||'')+'</small></span></button>'}
 function detailStaffGroups(edges){const map=new Map();for(const e of edges||[]){if(!e.node?.id)continue;if(!map.has(e.node.id))map.set(e.node.id,{node:e.node,roles:[]});const g=map.get(e.node.id);if(e.role&&!g.roles.includes(e.role))g.roles.push(e.role)}return [...map.values()]}
@@ -176,11 +189,11 @@ function detailRenderSection(id,m,tab,page){const key=detailKey(id,tab,page),dat
 }
 function displayDetail(id,media,loading=false,failed=false){
  const owned=row(id),m=media||{id,title:{romaji:'Anime #'+id}},r=owned||{mediaId:id,media:m,progress:0,score:0},tab=S.detailTab||'overview',page=S.detailPage||1;
- S.detailId=id;S.detailMedia=m;
+ S.detailId=id;S.detailMedia=m;setAnimeRoute(id);
  openModal('Anime-Details',sceneBanner({...r,media:m},{label:m.format||'Anime',meta:[m.seasonYear,uiText(detailStatus[m.status]||'Unbekannt')].filter(Boolean).join(' · '),kind:'details',smaller:true})+
  '<div class="nf-detail-meta">'+(owned?badge(status(owned),owned.status):badge('Nicht auf deiner Liste'))+(loading?badge('Details werden geladen …'):failed?badge('Zusätzliche Details nicht erreichbar'):navigator.onLine===false?badge('Offline · zuletzt bekannte Informationen.'): '')+'</div>'+
  '<nav class="nf-detail-tabs" aria-label="'+attr(dl('Anime-Informationen','Anime information'))+'">'+detailTabs().map(([key,label])=>'<button class="'+(key===tab?'active':'')+'" aria-pressed="'+(key===tab)+'" data-act="detailTab" data-id="'+key+'">'+h(label)+'</button>').join('')+'</nav><div class="nf-detail-content">'+(tab==='overview'?detailOverview(id,m,owned,loading):detailRenderSection(id,m,tab,page))+'</div>',
- (S.detailTrail?.length?b(dl('‹ Zurück','‹ Back'),'detailBack','','small'):'')+b('Schliessen','closeModal')+b('Details aktualisieren','detailRefresh',id,'small',loading||navigator.onLine===false?'disabled':'')+b(owned?'Bearbeiten':'Hinzufügen','detailEdit',id,'primary'),true);
+ (S.detailTrail?.length?b(dl('‹ Zurück','‹ Back'),'detailBack','','small'):'')+b('Schliessen','closeModal')+(!S.viewer&&navigator.onLine===true?b('Anmelden','connectModal','','small'):'')+b('Details aktualisieren','detailRefresh',id,'small',loading||navigator.onLine===false?'disabled':'')+b(owned?'Bearbeiten':'Hinzufügen','detailEdit',id,'primary'),true,m);
 }
 function detailSection(tab,page=1,force=false){
  if(!detailTabs().some(([k])=>k===tab))return;const id=S.detailId,m=localDetailMedia(id);if(!m)return;

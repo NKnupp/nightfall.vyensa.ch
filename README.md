@@ -63,17 +63,30 @@ Das standardmässig aktivierte übersichtliche Layout zeigt in der Anime-Liste z
 Die Anime-Detailansicht behält über alle Tabs dieselbe responsive Breite und Höhe. Kopf und Aktionen bleiben sichtbar; nur der Inhaltsbereich scrollt. Zuerst werden die Übersichtsdaten geladen, dann die ersten Seiten aller übrigen Tabs in einer gemeinsamen öffentlichen, schreibgeschützten AniList-Anfrage. Bereits geladene Daten werden sitzungsintern wiederverwendet; beim Wechsel erfolgt keine weitere Anfrage. Weitere Seiten und einzelne Personen- oder Rezensionsprofile werden bei Bedarf geladen. Bei fehlender Verbindung oder fehlgeschlagenem Vorladen bleibt die manuelle Wiederholung möglich. Keine Änderungen an OAuth, Kontozugriff oder Listen.
 
 ## Nova – Design, Sprache und flüssigere Details
-Nova war das vorherige Standarddesign. Alle älteren Designs bleiben unter Einstellungen > Darstellung auswählbar. Nova verwendet eine markante Sci-Fi-Farbwelt, grosse Anime-Banner, kontrastreichere Typografie, ein kombiniertes Dashboard mit Kennzahlen rechts auf breiten Bildschirmen sowie kompaktere Detailansichten. Eigene Farben, reduzierte Bewegung und mobile Navigation bleiben verfügbar.
+Nova war das vorherige Standarddesign. Die früheren Designs sind seit dem Collection-Update nicht mehr auswählbar. Nova verwendet eine markante Sci-Fi-Farbwelt, grosse Anime-Banner, kontrastreichere Typografie, ein kombiniertes Dashboard mit Kennzahlen rechts auf breiten Bildschirmen sowie kompaktere Detailansichten. Eigene Farben, reduzierte Bewegung und mobile Navigation bleiben verfügbar.
 
 Die englische UI-Übersetzung enthält vollständige Labels statt gemischter Satzteile (z. B. Continue watching), auch nach Bannerwechsel, Suche und dynamischen Aktualisierungen. Anime-Titel und von AniList gelieferte Beschreibungen bleiben Originaldaten. Eigene Custom-List-Namen bleiben erhalten.
 
 Beim Öffnen der Details werden Dashboard und Hintergrund für die Dauer der Detailansicht ausgeblendet und ihre Animationen pausiert. Nur der Inhaltsbereich scrollt; Banner, Tabs und Aktionen bleiben fest. Das reduziert die zu zeichnende Fläche. Die bisherige Vorlade-Logik bleibt erhalten. Automatisierte Regression und OAuth-Sicherheitstests bestanden; Live-Browser-Test konnte in dieser Umgebung nicht ausgeführt werden, daher keine gemessene Bildrate.
 
 ## Event Horizon – Signature-Design
-Event Horizon verbindet die fast schwarze, ruhige Oberfläche von Eclipse mit den warm-kühlen Kontrasten von Nova. Das neue Design wird bei Neuinstallation und für bisherige Eclipse-/Nova-Nutzer einmalig vorausgewählt. Alle Designs bleiben unter Einstellungen > Darstellung verfügbar.
+Event Horizon verbindet die fast schwarze, ruhige Oberfläche von Eclipse mit den warm-kühlen Kontrasten von Nova. Das neue Design wird bei Neuinstallation und für bisherige Eclipse-/Nova-Nutzer einmalig vorausgewählt. Seit dem Collection-Update bleibt ausschliesslich Event Horizon aktiv.
 
 - Seitenkopf mit maximal drei schräg geschnittenen Covermotiven aus den jeweils bereits geladenen Daten (z. B. Watching, Planning, Completed, Favoriten, Discovery). Keine zusätzlichen AniList-Datenanfragen; Bilder werden lazy geladen. Wo keine geeigneten Motive verfügbar sind, erscheint eine dezente CSS-Orbitkante. Einstellung Hintergrund = Schlicht blendet die Coverstreifen aus.
 - Einheitliches Schwarz-/Graphit-Design für Navigation, Listen, Kalender, Statistik, Einstellungen und Dialoge. Dashboard mit breitem Animebanner, Kennzahlen daneben, Anime-Farben, Lichtkante und Filmstreifen. Bildkarten erhalten beim Überfahren einen kurzzeitigen Folienglanz.
 - Keine Partikel, keine dauerhaft laufende zusätzliche Animation. Seiteneffekte beachten die Bewegungseinstellung und die OS-Einstellung für reduzierte Bewegung. Die fixe, separat scrollende Detailansicht und das Vorladen aus den vorherigen Updates bleiben unverändert.
 
 Automatisierte Regressions- und Sicherheitstests bestanden, einschliesslich der Ansichtsköpfe aller Hauptbereiche, Designwechsel und keiner zusätzlichen API-Anfrage durch die Coverauswahl. Browserdarstellung und reale Bildrate konnten hier nicht live verifiziert werden.
+
+## Collection Update
+
+- Franchise Progress zählt bekannte veröffentlichte Anime-Verknüpfungen inklusive Filme und Specials; nicht veröffentlichte und unbekannte Titel werden separat angegeben.
+- Sequel Radar zeigt Kategorien, nächste bekannte Termine sowie die bisherigen Filter. Keine Aussage über Dub- oder Streaming-Verfügbarkeit.
+- Rating Neighbours vergleicht Bewertungen während der Eingabe, ohne sie zu verändern.
+- The Gallery ist ein zusätzlicher paginierter Covermodus; Masterpiece Cards markiert persönliche Bewertungen ab 9,5 und bietet einen Filter.
+- Anime Constellation gruppiert die Sammlung nach dem jeweils seltensten zugeordneten Genre, Detailsterne nach Bewertung mit bekannten direkten Sequel-Verbindungen.
+- Nightfall Passport: lokaler PNG-Export mit optionalem Namen und Bewertungen, keine Zugangsdaten und kein automatischer Upload.
+- Completion Ritual: bestätigte Abschlüsse und neue 10,0-Bewertungen werden durch kurze genreabhängige Szenen mit Anime-Artwork hervorgehoben; Bewegung lässt sich deaktivieren.
+- Event Horizon ist das einzige aktive Design. Akzentfarben, Hintergründe und Bewegung bleiben einstellbar.
+
+Keine zusätzlichen API-Anfragen durch die neuen Berechnungen; Sequel Radar nutzt bestehende Sequel-Daten. Automatisierte Tests bestanden; reale Browserdarstellung und Performance nicht live gemessen.

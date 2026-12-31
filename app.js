@@ -1,6 +1,10 @@
 'use strict';
 const $=id=>document.getElementById(id), h=val=>String(val??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), attr=h;
-const RELEASE='3.2.1', CLIENT_ID='61951', NS='nightfall-web-v3:', ACTIVE=NS+'active';
+const RELEASE='3.2.2', CLIENT_ID='61951', NS='nightfall-web-v3:', ACTIVE=NS+'active';
+// Compatibility during a cached older core.js / newer app.js transition.
+if(!Array.isArray(NF.scoreFormats))NF.scoreFormats=['POINT_100','POINT_10_DECIMAL','POINT_10','POINT_5','POINT_3'];
+if(typeof NF.quantizeScore!=='function')NF.quantizeScore=(raw,format)=>{const n=Math.max(0,Math.min(100,Math.round(Number(raw)||0)));if(!n)return 0;if(format==='POINT_3')return n<48?35:n<73?60:85;const step=format==='POINT_5'?20:format==='POINT_10'?10:1;return Math.max(step,Math.round(n/step)*step)};
+
 const readJSON=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
 const activeRecord=readJSON(ACTIVE,null);
 let accountId=Number.isSafeInteger(activeRecord?.id)&&activeRecord.id>0?activeRecord.id:null;

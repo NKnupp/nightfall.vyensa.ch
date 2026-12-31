@@ -4,6 +4,8 @@ const NF=(()=>{
   const title=m=>m?.title?.english||m?.title?.romaji||m?.title?.native||('Anime #'+(m?.id||'?'));
   const fmt=n=>Number.isFinite(n)&&n>0?(n/10).toFixed(1).replace('.',','):'—';
   const score=s=>{if(s===''||s==='—'||s==null)return 0;let x=Number(String(s).trim().replace(',','.'));if(!Number.isFinite(x)||x<0||x>10)throw Error('Bewertung muss zwischen 0 und 10 liegen.');return Math.round(x*10)};
+  const scoreFormats=['POINT_100','POINT_10_DECIMAL','POINT_10','POINT_5','POINT_3'];
+  function quantizeScore(raw,format){const n=Math.max(0,Math.min(100,Math.round(Number(raw)||0)));if(!n)return 0;if(format==='POINT_3')return n<48?35:n<73?60:85;const step=format==='POINT_5'?20:format==='POINT_10'?10:1;return Math.max(step,Math.round(n/step)*step)}
   const curve=(n,a=68)=>n===0?0:Math.max(1,Math.min(100,Math.round(n<=80?n*a/80:a+(n-80)*(100-a)/20)));
   const date=d=>d?.year?String(d.year).padStart(4,'0')+'-'+String(d.month||1).padStart(2,'0')+'-'+String(d.day||1).padStart(2,'0'):null;
   const iso=v=>typeof v==='number'?new Date(v*1000).toISOString():v?String(v).replace(' ','T'):null;
@@ -37,12 +39,12 @@ const NF=(()=>{
   function predicted(m,rows){return predictionDetails(m,rows).result}
   const byId=(rows,id)=>rows.find(r=>r.mediaId===Number(id));
   function edges(r,type){return (r?.media?.relations?.edges||[]).filter(e=>e.node?.type==='ANIME'&&(!type||e.relationType===type))}
-  function conflicts(rows){
+  function conflicts(rows,group=n=>n.toLowerCase().startsWith("watching")?"watching":n.toLowerCase().startsWith("planning")?"planning":""){
     let out=[];for(const r of rows.filter(r=>r.status==='PLANNING')){
       for(const e of edges(r,'PREQUEL')){let p=byId(rows,e.node.id);if(p&&p.status!=='COMPLETED'&&p.status!=='REPEATING')out.push({r,prior:p,kind:p.status==='DROPPED'?'Vorgänger gedroppt':'Vorgänger noch offen'});}
-      if(r.lists.some(n=>n.startsWith('Watching')))out.push({r,kind:'Planning mit Watching-Custom-List'});
+      if(r.lists.some(n=>group(n)==='watching'))out.push({r,kind:'Planning mit Watching-Custom-List'});
     }
-    for(const r of rows.filter(r=>r.status==='CURRENT'||r.status==='REPEATING'))if(r.lists.some(n=>n.startsWith('Planning')))out.push({r,kind:'Watching mit Planning-Custom-List'});
+    for(const r of rows.filter(r=>r.status==='CURRENT'||r.status==='REPEATING'))if(r.lists.some(n=>group(n)==='planning'))out.push({r,kind:'Watching mit Planning-Custom-List'});
     for(const r of rows)if(r.hidden!==Boolean(r.lists.length))out.push({r,kind:'Hide-Status und Custom Lists unterscheiden sich'});
     return out;
   }
@@ -88,6 +90,6 @@ const NF=(()=>{
   }
   function compat(a,b){let bm=new Map(b.filter(x=>x.score>0).map(x=>[x.mediaId,x]));let common=a.filter(x=>x.score>0&&bm.has(x.mediaId)).map(x=>({a:x,b:bm.get(x.mediaId),d:Math.abs(x.score-bm.get(x.mediaId).score)}));let avg=common.length?common.reduce((s,x)=>s+x.d,0)/common.length:null;return {common,avg,pct:avg===null?null:Math.max(0,Math.round(100-avg))}}
   function safeUrl(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}}
-  return {status,title,fmt,score,curve,date,iso,listsFrom,mergeLists,normalize,same,editable,diff,mutation,MEDIA,ENTRY,ENTRY_FIELDS,FRANCHISE_MEDIA,remaining,minutes,clock,days,genreProfile,predicted,predictionDetails,byId,edges,conflicts,franchise,hallOfFameRows,unwatchedSequels,compat,safeUrl};
+  return {status,title,fmt,score,scoreFormats,quantizeScore,curve,date,iso,listsFrom,mergeLists,normalize,same,editable,diff,mutation,MEDIA,ENTRY,ENTRY_FIELDS,FRANCHISE_MEDIA,remaining,minutes,clock,days,genreProfile,predicted,predictionDetails,byId,edges,conflicts,franchise,hallOfFameRows,unwatchedSequels,compat,safeUrl};
 })();
 if(typeof module!=='undefined')module.exports=NF;

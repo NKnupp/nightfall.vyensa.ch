@@ -1576,3 +1576,50 @@ body[data-visual="horizon"] .nf-neighbour-grid>div{min-width:0}
 body[data-visual="horizon"] .nf-settings-grid{grid-template-columns:minmax(0,1fr)}
 body[data-visual="horizon"] .nf-radar-sector{min-height:90px}
 }
+body .nf-welcome.nf-landing{display:block;max-width:1160px;min-height:0;margin:clamp(18px,5vw,65px) auto;padding:0;text-align:left;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:var(--panel)}
+.nf-landing-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:1.25fr 1fr;align-items:center;min-height:355px;overflow:hidden;background:radial-gradient(ellipse at 88% 45%,color-mix(in srgb,var(--accent-secondary) 20%,transparent),transparent 50%),linear-gradient(125deg,var(--panel),#10131f)}
+.nf-landing-copy{padding:clamp(24px,5vw,64px);position:relative;z-index:1}
+.nf-landing-copy h1{font-size:clamp(48px,8vw,90px);letter-spacing:-.07em;line-height:1;margin:12px 0 18px}
+.nf-landing-copy .nf-landing-tagline{font-size:clamp(19px,2.7vw,28px);font-weight:700;color:var(--ink);margin:0 0 10px}
+.nf-landing-copy p{color:var(--muted);line-height:1.6;max-width:480px}
+.nf-landing-copy .row{flex-wrap:wrap;margin-top:23px}
+.nf-landing-art{position:relative;display:grid;place-items:center;aspect-ratio:1;max-width:380px;margin:auto;width:82%}
+.nf-landing-art div{position:absolute;inset:9%;border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);border-radius:50%;transform:rotate(-32deg) scaleY(.56)}
+.nf-landing-art div:nth-child(2){inset:0;transform:rotate(34deg) scaleY(.69);border-color:var(--accent-secondary);opacity:.5}
+.nf-landing-art img{width:58%;height:auto;border-radius:50%;box-shadow:0 0 75px color-mix(in srgb,var(--accent-secondary) 20%,transparent)}
+.nf-landing-features,.nf-support-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding:15px}
+.nf-support-grid{padding:12px 0}
+.nf-support-item{display:flex;gap:13px;align-items:flex-start;padding:15px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--panel) 92%,var(--accent));min-width:0}
+.nf-support-item>div{min-width:0}
+.nf-support-item h3{margin:0 0 6px;font-size:14px}
+.nf-support-item p{margin:0 0 6px;color:var(--muted);line-height:1.55;font-size:13px;overflow-wrap:anywhere}
+.nf-support-item button{margin-top:6px}
+.nf-support-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:700;font-size:16px}
+.nf-landing-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.nf-landing-footer .row,.nf-support-links{display:flex;flex-wrap:wrap;gap:8px}
+.nf-onboard{display:flex;gap:15px;align-items:center;margin:10px 0}
+.nf-onboard img{flex:none}
+.nf-onboard h2{margin:0 0 5px}
+.nf-onboard p{margin:0;color:var(--muted);line-height:1.5}
+.nf-support-list{padding-left:22px;line-height:1.9;margin:14px 0}
+.nf-diagnostic{display:grid;gap:0;margin:14px 0}
+.nf-diagnostic>div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 2px;overflow-wrap:anywhere}
+.nf-diagnostic dd{margin:0;text-align:right;color:var(--accent);font-weight:600}
+.nf-mapping{display:grid;gap:7px;margin:12px 0}
+.nf-map-row{display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,115px) minmax(0,115px);align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:9px}
+.nf-map-row strong{overflow-wrap:anywhere}
+.nf-map-row label{display:grid;gap:4px;font-size:11px;color:var(--muted);min-width:0}
+.nf-map-row .nf-select{width:100%;min-width:0}
+@media(max-width:760px){
+body .nf-welcome.nf-landing{margin:12px auto;border-radius:14px}
+.nf-landing-hero{grid-template-columns:1fr;min-height:300px}
+.nf-landing-art{position:absolute;right:-15%;top:-12%;width:60%;opacity:.2;pointer-events:none}
+.nf-landing-copy{padding:25px 20px}
+.nf-landing-copy .row{gap:8px}
+.nf-landing-features,.nf-support-grid{grid-template-columns:1fr}
+.nf-map-row{grid-template-columns:1fr 1fr}
+.nf-map-row strong{grid-column:1/-1}
+.nf-support-item{padding:12px}
+}
+.anime-table select[data-native-score]{width:100%;min-width:0;max-width:90px;padding:5px 2px;font-size:12px;text-align:center}
+.nf-map-row strong{font-size:12px}

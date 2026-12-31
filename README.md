@@ -1,4 +1,4 @@
-# Nightfall 3.2.2 — Event Horizon · Everyday Release
+# Nightfall 3.2.3 — Event Horizon · Everyday Release
 
 Inoffizieller, nicht-kommerzieller Anime-Manager für AniList. Vollständiges statisches Release für GitHub Pages. Keine vorinstallierte persönliche Anime-Liste, keine Zugangstokens und keine Client Secrets.
 
@@ -44,6 +44,10 @@ Die deutsche/englische Oberfläche kann umgeschaltet werden. Anime-Titel, eigene
 - Die öffentlichen HTML-/CSS-/JS-Dateien sind für alle einsehbar. AniList autorisiert private Daten und Änderungen. Lokale persönliche Daten können von Personen mit Zugriff auf dasselbe Browserprofil gelesen werden. Auf gemeinsam genutzten Geräten Offline-Cache deaktivieren oder lokale Kontodaten löschen.
 - Abmelden trennt die Sitzung, lässt auf Wunsch die Offline-Vorschau bestehen. Kontodaten löschen entfernt die lokalen Daten des aktuellen Kontos; alle Nightfall-Daten löschen entfernt alle lokalen Profile. Eine tatsächliche Token-Widerrufung erfolgt bei AniList.
 - AniList-Nutzungsbedingungen gelten weiterhin; vor einer breiteren öffentlichen Nutzung sind die API-Vorgaben zu beachten.
+
+## 3.2.3 — Tab-Titel
+
+- Browser-Tabs zeigen den Namen des geöffneten Anime. Beim Schliessen wird der normale Nightfall-Titel wiederhergestellt.
 
 ## 3.2.2 — Login- und Cache-Hotfix
 

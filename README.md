@@ -1,4 +1,4 @@
-# Nightfall 3.1.0 — Event Horizon · Clean Release
+# Nightfall 3.2.1 — Event Horizon · Everyday Release
 
 Inoffizieller, nicht-kommerzieller Anime-Manager für AniList. Vollständiges statisches Release für GitHub Pages. Keine vorinstallierte persönliche Anime-Liste, keine Zugangstokens und keine Client Secrets.
 
@@ -17,13 +17,13 @@ Vor grösseren Umstellungen kann unter Einstellungen > Verbindung & Daten eine p
 - Die Domain in den Pages-Einstellungen konfigurieren und HTTPS aktivieren. Der mitgelieferte CNAME ist auf nightfall.vyensa.ch eingestellt.
 - AniList > Settings > Developer: Für Client-ID 61951 muss die Redirect URL exakt der endgültigen HTTPS-Startadresse mit abschliessendem Slash entsprechen, also `https://nightfall.vyensa.ch/`. Keine PIN-Redirect-URL, Query oder Fragmente.
 - Die Website über diese Adresse öffnen und bei AniList anmelden. Keine AniList-Zugangsdaten direkt in Nightfall eingeben.
-- Unterstützt werden AniList-Bewertungen POINT_100 und POINT_10_DECIMAL.
+- Alle fünf AniList-Bewertungsformate werden unterstützt: POINT_100, POINT_10_DECIMAL, POINT_10, POINT_5 und POINT_3.
 
 ## Funktionen und Bedienung
 
 - **Dashboard:** rotierende Anime-Banner, flexible Anordnung, Hall of Fame (je Franchise die erste Hauptstaffel), Next Up, aktuelle Folgen, zuletzt abgeschlossen, Pins und zuletzt angesehen.
 - **Anime-Liste:** Watching, Planning, Completed, Paused, Dropped und Favoriten. Eigene AniList Custom Lists werden gruppiert. Tabelle und Coveransicht, Suche, Sortierung, gespeicherte Filter, Mehrfachauswahl, Quick Edit, Drag & Drop und Kontextmenü.
-- **Bearbeiten:** Status, Score (0–10 mit Dezimalstellen), Fortschritt, Notizen und Custom Lists. Optional automatische Verwaltung von Hide from Status Lists. Rating Neighbours zeigt ähnlich bewertete Anime ohne eine Bewertung automatisch zu ändern.
+- **Bearbeiten:** Status, Score im eigenen AniList-Format, Fortschritt, Notizen und Custom Lists. Optional automatische Verwaltung von Hide from Status Lists. Rating Neighbours zeigt ähnlich bewertete Anime ohne eine Bewertung automatisch zu ändern.
 - **Entdecken:** Anime-Suche, Franchise Timeline und Franchise Progress, Release Calendar und Sequel Radar. Die Timeline verwendet bekannte AniList-Beziehungen; weitere Beziehungen werden bei Verbindung nachgeladen. Termine sind AniList-Termine, nicht automatisch deutsche Synchron- oder Streamingtermine.
 - **Anime-Details:** interne Übersicht, Charaktere und Synchronsprecher, Mitwirkende, Franchise, Empfehlungen, Statistiken, Rezensionen und Folgentermine. Erster Überblick und danach Vorladen der ersten Seiten der Detail-Tabs; weitere Seiten bei Bedarf. Titel und Cover können in einem neuen Browser-Tab geöffnet werden.
 - **Profil & Analyse:** Statistiken, Geschmacksprofil, Tier Lists, Verlauf, Anime Wrapped, Social Hub und Nightfall Passport. PNG-Exporte entstehen lokal.
@@ -44,6 +44,22 @@ Die deutsche/englische Oberfläche kann umgeschaltet werden. Anime-Titel, eigene
 - Die öffentlichen HTML-/CSS-/JS-Dateien sind für alle einsehbar. AniList autorisiert private Daten und Änderungen. Lokale persönliche Daten können von Personen mit Zugriff auf dasselbe Browserprofil gelesen werden. Auf gemeinsam genutzten Geräten Offline-Cache deaktivieren oder lokale Kontodaten löschen.
 - Abmelden trennt die Sitzung, lässt auf Wunsch die Offline-Vorschau bestehen. Kontodaten löschen entfernt die lokalen Daten des aktuellen Kontos; alle Nightfall-Daten löschen entfernt alle lokalen Profile. Eine tatsächliche Token-Widerrufung erfolgt bei AniList.
 - AniList-Nutzungsbedingungen gelten weiterhin; vor einer breiteren öffentlichen Nutzung sind die API-Vorgaben zu beachten.
+
+## 3.2.1 — Hotfix
+
+- Kontextmenüs schliessen sich bei Klick auf eine Aktion sofort.
+- Neue Tabs mit direkten Anime-Links versuchen ebenfalls die automatische AniList-Anmeldung, sofern sie aktiviert ist. Der ausgewählte Anime wird nach der Rückkehr geöffnet; bei fehlender Verbindung bleibt die Offline-Ansicht verfügbar.
+- Keine Änderung der Token-Speicherung: nur im Arbeitsspeicher, keine dauerhafte Speicherung und keine Weitergabe zwischen Tabs.
+
+## 3.2.0 — Änderungen
+
+- Startseite mit Gastzugang zur Discovery und Ersteinführung für neue Konten; die bestehenden Nutzer werden nicht neu eingerichtet.
+- Eigene Custom Lists können unter Einstellungen > Listenzuordnung beliebigen Watching-/Planning-Bereichen und Priority-/Next-Up-/W2G-Rollen zugewiesen werden. Automatische Erkennung der bisherigen Namen bleibt Standard.
+- Optionale Listenvorlage: nur fehlende Listen anlegen, mit Vorschau und ausdrücklicher Bestätigung. Keine automatische Änderung von AniList-Listen oder Mitgliedschaften.
+- Alle fünf Score-Formate: native Eingabe in Bearbeitungsdialog und Tabellen-Quick-Edit; einheitliche analytische Anzeige 0–10. Rating-Lab-Vorschläge werden vor dem Push auf den gewählten Score-Typ gerundet. Unveränderte Werte werden nicht neu geschrieben.
+- Einstellungen > Hilfe & Nightfall: Bedienungsanleitung, Einführung, Datenschutz & About, Verbindungsdiagnose, Update Center, Installation und optionaler Performance-Modus.
+- Diagnoseexport enthält nur technische Statuswerte ohne Token, Konto-ID, Nutzernamen oder Anime-Daten. Kein automatischer Versand, keine Telemetrie.
+- Lokale VM-Regressionen prüfen bestehende Features und die neuen Kontoeinstellungen. Die Live-OAuth-Anmeldung und die reale Browserdarstellung wurden nicht getestet.
 
 ## 3.1.0 — Änderungen
 
